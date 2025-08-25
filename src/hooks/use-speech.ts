@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 type UseSpeechReturn = {
   isListening: boolean;
   transcript: string;
   startListening: () => void;
   stopListening: () => void;
-  speak: (text: string) => void;
+  speak: (text: string, onEnd?: () => void) => void;
   isSpeechSupported: boolean;
 };
 
@@ -40,15 +40,24 @@ export const useSpeech = (): UseSpeechReturn => {
     }
   }, [isListening]);
 
-  const speak = useCallback((text: string) => {
+  const speak = useCallback((text: string, onEnd?: () => void) => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       // Cancel any ongoing speech
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        onEnd?.();
+      };
+      utterance.onerror = (e) => {
+        console.error("Speech synthesis error", e);
+        setIsSpeaking(false);
+        onEnd?.();
+      };
       window.speechSynthesis.speak(utterance);
+    } else {
+        onEnd?.();
     }
   }, []);
 
@@ -62,8 +71,14 @@ export const useSpeech = (): UseSpeechReturn => {
           finalTranscript += event.results[i][0].transcript;
         }
       }
-      setTranscript(finalTranscript);
+      if (finalTranscript) {
+        setTranscript(finalTranscript);
+      }
     };
+    
+    recognition.onspeechend = () => {
+        recognition?.stop();
+    }
 
     recognition.onend = () => {
         setIsListening(false);
@@ -73,6 +88,7 @@ export const useSpeech = (): UseSpeechReturn => {
       if(recognition){
         recognition.onresult = null;
         recognition.onend = null;
+        recognition.onspeechend = null;
       }
     };
   }, []);

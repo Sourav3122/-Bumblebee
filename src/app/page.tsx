@@ -23,6 +23,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSoundOn, setIsSoundOn] = useLocalStorage("bumblebee-sound-on", true);
   const [isMounted, setIsMounted] = useState(false);
+  const [isHandsFreeMode, setIsHandsFreeMode] = useState(false);
 
   const { toast } = useToast();
   const { isListening, transcript, startListening, stopListening, speak, isSpeechSupported } = useSpeech();
@@ -62,7 +63,13 @@ export default function Home() {
       setMessages((prev) => [...prev, assistantMessage]);
 
       if (isSoundOn) {
-        speak(aiResponse.answer);
+        speak(aiResponse.answer, () => {
+          if (isHandsFreeMode) {
+            startListening();
+          }
+        });
+      } else if (isHandsFreeMode) {
+        startListening();
       }
     } catch (error) {
       console.error("Failed to get AI response:", error);
@@ -71,6 +78,9 @@ export default function Home() {
         title: "Error",
         description: "Failed to get a response. Please try again.",
       });
+      if(isHandsFreeMode) {
+        startListening();
+      }
     } finally {
       setIsLoading(false);
     }
@@ -78,6 +88,9 @@ export default function Home() {
   
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (isListening) {
+      stopListening();
+    }
     handleSendMessage(input);
   }
 
@@ -98,10 +111,12 @@ export default function Home() {
       });
       return;
     }
-    if (isListening) {
-      stopListening();
-    } else {
+    const nextIsListening = !isListening;
+    setIsHandsFreeMode(nextIsListening);
+    if (nextIsListening) {
       startListening();
+    } else {
+      stopListening();
     }
   };
 
@@ -180,7 +195,7 @@ export default function Home() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
-                      handleSendMessage(input);
+                      handleSubmit(e);
                     }
                   }}
                 />
