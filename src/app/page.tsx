@@ -7,6 +7,7 @@ import { Bot, Mic, MicOff, SendHorizontal, Trash2, User, Volume2, VolumeX, Loade
 import { getAiResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
