@@ -22,10 +22,15 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSoundOn, setIsSoundOn] = useLocalStorage("bumblebee-sound-on", true);
+  const [isMounted, setIsMounted] = useState(false);
 
   const { toast } = useToast();
   const { isListening, transcript, startListening, stopListening, speak, isSpeechSupported } = useSpeech();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -99,6 +104,10 @@ export default function Home() {
       startListening();
     }
   };
+
+  if (!isMounted) {
+    return null;
+  }
 
   return (
     <TooltipProvider delayDuration={0}>
