@@ -28,6 +28,7 @@ export default function Home() {
   const { toast } = useToast();
   const { isListening, transcript, startListening, stopListening, speak, isSpeechSupported } = useSpeech();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const prevTranscriptRef = useRef("");
 
   useEffect(() => {
     setIsMounted(true);
@@ -47,6 +48,15 @@ export default function Home() {
       setInput(transcript);
     }
   }, [transcript]);
+
+  useEffect(() => {
+    // If we are in hands-free mode, not listening, and the transcript has changed,
+    // it means the user has finished speaking.
+    if (isHandsFreeMode && !isListening && transcript && transcript !== prevTranscriptRef.current) {
+        handleSendMessage(transcript);
+    }
+    prevTranscriptRef.current = transcript;
+  }, [isListening, transcript, isHandsFreeMode]);
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
