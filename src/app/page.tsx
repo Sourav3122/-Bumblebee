@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Message } from "@/lib/types";
 
 export default function Home() {
-  const [messages, setMessages] = useLocalStorage<Message[]>("bumblebee-chat-history", []);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSoundOn, setIsSoundOn] = useLocalStorage("bumblebee-sound-on", true);
