@@ -26,7 +26,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className={cn('font-body antialiased', inter.className)}>
+      <body className={cn('font-body antialiased bg-muted/20', inter.className)}>
         {children}
         <Toaster />
       </body>
