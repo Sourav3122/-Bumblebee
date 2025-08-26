@@ -2,9 +2,9 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Bot, LoaderCircle, Mic, MicOff, SendHorizontal, Trash2 } from "lucide-react";
+import { Bot, LoaderCircle, SendHorizontal, Trash2 } from "lucide-react";
 
-import { getAiTextResponse, getAiAudioResponse } from "@/app/actions";
+import { getAiTextResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useSpeech } from "@/hooks/use-speech";
 import { useToast } from "@/hooks/use-toast";
 import type { Message } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -24,13 +23,9 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [isHandsFreeMode, setIsHandsFreeMode] = useState(false);
-  const [currentLang, setCurrentLang] = useState('en-US');
 
   const { toast } = useToast();
-  const { isListening, transcript, startListening, stopListening, isSpeechSupported } = useSpeech(currentLang);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -44,48 +39,6 @@ export default function Home() {
       });
     }
   }, [messages]);
-  
-  useEffect(() => {
-    const currentAudio = audioRef.current;
-    if (currentAudio) {
-      const handleAudioEnd = () => {
-        if (isHandsFreeMode) {
-          startListening();
-        }
-      };
-      currentAudio.addEventListener("ended", handleAudioEnd);
-      return () => {
-        currentAudio.removeEventListener("ended", handleAudioEnd);
-      };
-    }
-  }, [isHandsFreeMode, startListening]);
-
-  useEffect(() => {
-    if (transcript && isListening) {
-      setInput(transcript);
-    }
-  }, [transcript, isListening]);
-  
-  useEffect(() => {
-    if (!isListening && transcript && isHandsFreeMode) {
-      handleSendMessage(transcript);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isListening, transcript, isHandsFreeMode]);
-
-  const speak = (audioDataUri: string) => {
-    if (audioRef.current && audioDataUri) {
-      audioRef.current.src = audioDataUri;
-      audioRef.current.play().catch(e => {
-        console.error("Audio playback failed:", e);
-        toast({
-            variant: "destructive",
-            title: "Audio Error",
-            description: "Failed to play audio.",
-          });
-      });
-    }
-  };
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
@@ -104,28 +57,6 @@ export default function Home() {
         content: aiResponse.answer,
       };
       setMessages((prev) => [...prev, assistantMessage]);
-      
-      if(aiResponse.language) {
-        setCurrentLang(aiResponse.language);
-      }
-      
-      if (isHandsFreeMode) {
-        const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
-        if (audioResponse.audio) {
-          speak(audioResponse.audio);
-        } else {
-          // If audio is null, but no error was thrown, it means TTS silently failed.
-          // We still want to restart listening in hands-free mode.
-          toast({
-            variant: "destructive",
-            title: "Audio Error",
-            description: "Failed to generate audio. Please try again.",
-          });
-          if (isHandsFreeMode) {
-            startListening();
-          }
-        }
-      }
     } catch (error) {
       console.error("Failed to get AI response:", error);
       toast({
@@ -133,10 +64,6 @@ export default function Home() {
         title: "Error",
         description: "Failed to get a response. Please try again.",
       });
-       // If there's an error, still restart listening in hands-free mode
-       if (isHandsFreeMode) {
-        startListening();
-      }
     } finally {
       setIsLoading(false);
     }
@@ -144,9 +71,6 @@ export default function Home() {
   
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (isListening) {
-      stopListening();
-    }
     handleSendMessage(input);
   }
 
@@ -158,28 +82,6 @@ export default function Home() {
     });
   };
   
-  const toggleListening = () => {
-    if (!isSpeechSupported) {
-      toast({
-        variant: "destructive",
-        title: "Unsupported Browser",
-        description: "Voice recognition is not supported in your browser.",
-      });
-      return;
-    }
-
-    const newHandsFreeMode = !isHandsFreeMode;
-    setIsHandsFreeMode(newHandsFreeMode);
-
-    if (isListening) {
-      stopListening();
-    } else {
-      if (newHandsFreeMode) {
-        startListening();
-      }
-    }
-  };
-
   if (!isMounted) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -191,7 +93,6 @@ export default function Home() {
   return (
      <div className="relative flex min-h-screen items-center justify-center bg-background p-4 overflow-hidden">
        <HealthcareDoodles />
-       <audio ref={audioRef} className="hidden" />
       <TooltipProvider delayDuration={0}>
         <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card/80 backdrop-blur-sm shadow-xl z-10">
           <header className="flex h-20 shrink-0 items-center justify-between border-b px-6">
@@ -254,26 +155,16 @@ export default function Home() {
                 <Textarea
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder={isListening ? "Listening..." : "Ask a health-related question..."}
-                  className="min-h-[64px] resize-none rounded-xl border-2 border-input bg-background/80 p-4 pr-32 shadow-sm focus-visible:ring-primary/40"
+                  placeholder="Ask a health-related question..."
+                  className="min-h-[64px] resize-none rounded-xl border-2 border-input bg-background/80 p-4 pr-20 shadow-sm focus-visible:ring-primary/40"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
                       handleSubmit(e);
                     }
                   }}
-                  disabled={isListening}
                 />
                 <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isHandsFreeMode ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground')}>
-                        {isHandsFreeMode && isListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                        <span className="sr-only">{isHandsFreeMode ? "Stop hands-free mode" : "Start hands-free mode"}</span>
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{isHandsFreeMode ? "Hands-free mode ON" : "Hands-free mode OFF"}</TooltipContent>
-                  </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button type="submit" size="icon" disabled={!input.trim() || isLoading} className="h-10 w-10 rounded-full">

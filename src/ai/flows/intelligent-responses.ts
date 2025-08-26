@@ -29,15 +29,11 @@ export async function intelligentResponse(input: IntelligentResponseInput): Prom
 const prompt = ai.definePrompt({
   name: 'intelligentResponsePrompt',
   input: {schema: IntelligentResponseInputSchema},
-  output: {schema: z.object({
-    answer: z.string().describe('The answer to the health-related question, phrased clearly for text-to-speech conversion.'),
-    language: z.string().describe('The BCP-47 language code of the answer (e.g., "en-US", "hi-IN", "es-ES", "fr-FR", "ht-HT").'),
-  })},
+  output: {schema: IntelligentResponseOutputSchema},
   prompt: `You are a healthcare assistant that provides answers to health-related questions. Provide accurate, guideline-based information based on the query. 
 First, identify the language of the query. Your answer must be in the same language as the query. 
 The supported languages are English, Hindi, Spanish, French, and Haitian Creole. 
 You must identify the most appropriate BCP-47 language code for your answer.
-IMPORTANT: Your response must be phrased in a clear, simple, and direct manner that is suitable for text-to-speech (TTS) conversion. Avoid complex sentences, jargon, and abbreviations where possible.
 
 Query: {{{query}}}`,
 });
