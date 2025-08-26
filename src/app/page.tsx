@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bot, LoaderCircle, Mic, MicOff, SendHorizontal, Trash2 } from "lucide-react";
 
-import { getAiResponse } from "@/app/actions";
+import { getAiResponse, getAiSpeech } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -26,9 +26,10 @@ export default function Home() {
   const [currentLang, setCurrentLang] = useState('en-US');
 
   const { toast } = useToast();
-  const { isListening, transcript, startListening, stopListening, speak, isSpeechSupported } = useSpeech(currentLang);
+  const { isListening, transcript, startListening, stopListening, isSpeechSupported } = useSpeech(currentLang);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const prevTranscriptRef = useRef("");
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -48,6 +49,27 @@ export default function Home() {
       setInput(transcript);
     }
   }, [transcript]);
+
+  const speak = useCallback(async (text: string, lang: string, onEnd?: () => void) => {
+    try {
+      const { audio } = await getAiSpeech(text, lang);
+      if (audioRef.current) {
+        audioRef.current.src = audio;
+        audioRef.current.play();
+        audioRef.current.onended = () => {
+          onEnd?.();
+        };
+      }
+    } catch (error) {
+      console.error("Failed to play audio:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to play audio response.",
+      });
+      onEnd?.();
+    }
+  }, [toast]);
 
   const handleSendMessage = useCallback(
     async (messageContent: string) => {
@@ -129,10 +151,11 @@ export default function Home() {
       return;
     }
     const nextIsListening = !isListening;
-    setIsHandsFreeMode(nextIsListening);
     if (nextIsListening) {
+      setIsHandsFreeMode(true);
       startListening();
     } else {
+      setIsHandsFreeMode(false);
       stopListening();
     }
   };
@@ -147,6 +170,7 @@ export default function Home() {
 
   return (
      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+       <audio ref={audioRef} className="hidden" />
       <TooltipProvider delayDuration={0}>
         <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card shadow-xl">
           <header className="flex h-20 shrink-0 items-center justify-between border-b px-6">

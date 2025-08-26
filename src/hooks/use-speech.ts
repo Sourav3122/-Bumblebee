@@ -7,14 +7,12 @@ type UseSpeechReturn = {
   transcript: string;
   startListening: () => void;
   stopListening: () => void;
-  speak: (text: string, lang?: string, onEnd?: () => void) => void;
   isSpeechSupported: boolean;
 };
 
 export const useSpeech = (lang: string = 'en-US'): UseSpeechReturn => {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
-  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const recognition = useMemo(() => {
     if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
@@ -42,28 +40,6 @@ export const useSpeech = (lang: string = 'en-US'): UseSpeechReturn => {
       setIsListening(false);
     }
   }, [recognition, isListening]);
-
-  const speak = useCallback((text: string, lang: string = 'en-US', onEnd?: () => void) => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      // Cancel any ongoing speech
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = lang;
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => {
-        setIsSpeaking(false);
-        onEnd?.();
-      };
-      utterance.onerror = (e) => {
-        console.error("Speech synthesis error", e);
-        setIsSpeaking(false);
-        onEnd?.();
-      };
-      window.speechSynthesis.speak(utterance);
-    } else {
-        onEnd?.();
-    }
-  }, []);
 
   useEffect(() => {
     if (!recognition) return;
@@ -98,5 +74,5 @@ export const useSpeech = (lang: string = 'en-US'): UseSpeechReturn => {
     };
   }, [recognition]);
 
-  return { isListening, transcript, startListening, stopListening, speak, isSpeechSupported: !!recognition };
+  return { isListening, transcript, startListening, stopListening, isSpeechSupported: !!recognition };
 };
