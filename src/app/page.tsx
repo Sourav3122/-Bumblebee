@@ -63,15 +63,37 @@ export default function Home() {
     }
   };
 
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (audio) {
-      audio.addEventListener('ended', handleAudioEnded);
-      return () => {
-        audio.removeEventListener('ended', handleAudioEnded);
-      };
+  const playAudioAndListen = async (text: string, language: string) => {
+    try {
+      const speechResponse = await getAiSpeechResponse(text, language);
+      if (speechResponse?.audio && audioRef.current) {
+        audioRef.current.src = speechResponse.audio;
+        await audioRef.current.play();
+        // The `handleAudioEnded` function will be called by the `onEnded` event of the audio element
+      } else {
+        // If audio fails, immediately start listening again in hands-free mode
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Failed to generate audio. Continuing without voice.',
+        });
+        if (isHandsFreeMode) {
+          startListening();
+        }
+      }
+    } catch (error) {
+      console.error('Audio playback failed:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'An error occurred during audio playback.',
+      });
+      if (isHandsFreeMode) {
+        startListening();
+      }
     }
-  }, [isHandsFreeMode]);
+  };
+
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
@@ -93,20 +115,7 @@ export default function Home() {
       setMessages((prev) => [...prev, assistantMessage]);
 
       if (isHandsFreeMode) {
-        const speechResponse = await getAiSpeechResponse(aiResponse.answer, aiResponse.language);
-        if (speechResponse?.audio && audioRef.current) {
-          audioRef.current.src = speechResponse.audio;
-          audioRef.current.play().catch(e => console.error("Audio playback failed:", e));
-        } else {
-          toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Failed to generate audio. Continuing without voice.",
-          });
-           if (isHandsFreeMode) {
-            startListening();
-          }
-        }
+        await playAudioAndListen(aiResponse.answer, aiResponse.language);
       }
     } catch (error) {
       console.error("Failed to get AI response:", error);
@@ -144,12 +153,12 @@ export default function Home() {
   const toggleHandsFreeMode = () => {
     setIsHandsFreeMode(prev => {
       const newMode = !prev;
-      if (!newMode && isListening) {
-        stopListening();
-      }
-      if (audioRef.current && !newMode) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
+      if (!newMode) {
+        if (isListening) stopListening();
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.currentTime = 0;
+        }
       }
       toast({
         title: `Hands-free mode ${newMode ? 'activated' : 'deactivated'}`,
