@@ -82,13 +82,14 @@ export default function Home() {
           });
         }
       }
-    } catch (error) {
-      console.error("Failed to generate or play audio:", error);
+    } catch (error: any) {
+      console.error("Failed to generate or play audio:", error.message);
       toast({
         variant: "destructive",
-        title: "Error",
+        title: "Audio Error",
         description: "Failed to generate audio. Continuing in text mode.",
       });
+      // Graceful fallback to listening
       if(isVoiceMode) {
         startListening();
       }
@@ -144,23 +145,17 @@ export default function Home() {
   };
 
   const handleMicClick = () => {
-    if (isListening) {
-      stopListening();
-    } else if (isVoiceMode) {
-        startListening();
-    } else {
-      setIsVoiceMode(true);
-      startListening();
-    }
-  };
-  
-  const toggleVoiceMode = () => {
     const newVoiceMode = !isVoiceMode;
     setIsVoiceMode(newVoiceMode);
-    if (!newVoiceMode && isListening) {
+
+    if (newVoiceMode) {
+      // If turning voice mode on, start listening immediately
+      startListening();
+    } else if (isListening) {
+      // If turning voice mode off while listening, stop
       stopListening();
     }
-  }
+  };
 
   if (!isMounted) {
     return (
@@ -249,12 +244,18 @@ export default function Home() {
                    {isSpeechSupported && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button type="button" size="icon" variant={isVoiceMode || isListening ? 'secondary' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
+                         <Button 
+                          type="button" 
+                          size="icon" 
+                          variant={isVoiceMode || isListening ? 'secondary' : 'ghost'} 
+                          onClick={handleMicClick} 
+                          className="h-10 w-10 rounded-full"
+                          >
                           <Mic />
-                          <span className="sr-only">{isVoiceMode ? 'Deactivate voice mode' : isListening ? 'Stop listening' : 'Activate voice mode'}</span>
+                          <span className="sr-only">{isVoiceMode ? 'Deactivate voice mode' : 'Activate voice mode'}</span>
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>{isVoiceMode ? 'Deactivate voice mode' : isListening ? 'Stop listening' : 'Activate voice mode'}</TooltipContent>
+                      <TooltipContent>{isVoiceMode ? 'Deactivate voice mode' : 'Activate voice mode'}</TooltipContent>
                     </Tooltip>
                   )}
                   <Tooltip>
