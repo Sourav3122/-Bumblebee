@@ -49,7 +49,7 @@ export const ThemeProvider = ({
   defaultTheme = "system",
   storageKey = "theme",
   enableSystem = true,
-  attribute = "data-theme",
+  attribute = "class",
   disableTransitionOnChange = false,
 }: ThemeProviderProps) => {
   const [theme, setThemeState] = useState(() => getTheme(storageKey, defaultTheme));
