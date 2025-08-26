@@ -203,10 +203,16 @@ export default function Home() {
                 {messages.length > 0 ? (
                   messages.map((message) => <ChatMessage key={message.id} message={message} />)
                 ) : (
-                  <div className="flex flex-col items-center justify-center pt-20 text-center text-muted-foreground">
+                  <div className="flex flex-col items-center justify-center pt-20 text-center">
                     <BumblebeeLogo className="mb-6 h-20 w-20" />
                     <h2 className="text-3xl font-semibold text-foreground">How can I help you today?</h2>
-                    <p className="mt-3 max-w-md">Ask me anything about your health. You can type or use the microphone for a hands-free experience.</p>
+                    <div className="mt-4 max-w-md text-left">
+                      <p className="font-medium text-foreground/80">I can help you with:</p>
+                      <ul className="mt-2 list-disc list-inside space-y-1 text-muted-foreground">
+                        <li>Symptom Analysis</li>
+                        <li>Appointment Booking</li>
+                      </ul>
+                    </div>
                   </div>
                 )}
                 {isLoading && (
