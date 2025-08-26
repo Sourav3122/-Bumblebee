@@ -18,7 +18,7 @@ export type IntelligentResponseInput = z.infer<typeof IntelligentResponseInputSc
 
 const IntelligentResponseOutputSchema = z.object({
   answer: z.string().describe('The answer to the health-related question.'),
-  language: z.string().describe('The BCP-47 language code of the answer (e.g., "en-US", "hi-IN").'),
+  language: z.string().describe('The BCP-47 language code of the answer (e.g., "en-US", "hi-IN", "es-ES", "fr-FR", "ht-HT").'),
 });
 export type IntelligentResponseOutput = z.infer<typeof IntelligentResponseOutputSchema>;
 
@@ -30,7 +30,10 @@ const prompt = ai.definePrompt({
   name: 'intelligentResponsePrompt',
   input: {schema: IntelligentResponseInputSchema},
   output: {schema: IntelligentResponseOutputSchema},
-  prompt: `You are a healthcare assistant that provides answers to health-related questions. Provide accurate, guideline-based information based on the query. First, identify the language of the query. Your answer must be in the same language as the query. The supported languages are English, Hindi, Spanish, French, and Haitian Creole. You must also identify the BCP-47 language code of your answer.
+  prompt: `You are a healthcare assistant that provides answers to health-related questions. Provide accurate, guideline-based information based on the query. 
+First, identify the language of the query. Your answer must be in the same language as the query. 
+The supported languages are English, Hindi, Spanish, French, and Haitian Creole. 
+You must identify the most appropriate BCP-47 language code for your answer to ensure the text-to-speech output uses a clear and natural native voice.
 
 Query: {{{query}}}`,
 });
