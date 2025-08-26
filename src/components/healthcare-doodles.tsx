@@ -77,7 +77,7 @@ export function HealthcareDoodles() {
       {generatedDoodles.map(({ id, Component, style }) => (
         <Component
           key={id}
-          className="absolute text-primary/10 opacity-50"
+          className="absolute text-primary/20"
           style={style}
         />
       ))}
