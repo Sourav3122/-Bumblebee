@@ -18,16 +18,13 @@ export async function getAiTextResponse(query: string): Promise<IntelligentRespo
 
 export async function getAiAudioResponse(text: string, language: string): Promise<TextToSpeechOutput> {
     if (!text) {
-        throw new Error("No text provided for audio generation.");
+        return { audio: null };
     }
     try {
         const response = await textToSpeech({ text, language });
-        if (!response.audio) {
-            throw new Error("Audio generation failed.");
-        }
         return response;
     } catch (error) {
         console.error("Error getting AI audio response:", error);
-        throw new Error("Failed to get an audio response from the AI assistant.");
+        return { audio: null };
     }
 }

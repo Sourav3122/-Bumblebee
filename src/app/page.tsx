@@ -30,7 +30,7 @@ export default function Home() {
   const { toast } = useToast();
   const { isListening, transcript, startListening, stopListening, isSpeechSupported } = useSpeech(currentLang);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -44,17 +44,46 @@ export default function Home() {
       });
     }
   }, [messages]);
+  
+  useEffect(() => {
+    const currentAudio = audioRef.current;
+    if (currentAudio) {
+      const handleAudioEnd = () => {
+        if (isHandsFreeMode) {
+          startListening();
+        }
+      };
+      currentAudio.addEventListener("ended", handleAudioEnd);
+      return () => {
+        currentAudio.removeEventListener("ended", handleAudioEnd);
+      };
+    }
+  }, [isHandsFreeMode, startListening]);
 
   useEffect(() => {
     if (transcript && isListening) {
       setInput(transcript);
     }
   }, [transcript, isListening]);
+  
+  useEffect(() => {
+    if (!isListening && transcript && isHandsFreeMode) {
+      handleSendMessage(transcript);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isListening, transcript, isHandsFreeMode]);
 
-  const speak = (audio: string) => {
-    if (audioRef.current && audio) {
-      audioRef.current.src = audio;
-      audioRef.current.play();
+  const speak = (audioDataUri: string) => {
+    if (audioRef.current && audioDataUri) {
+      audioRef.current.src = audioDataUri;
+      audioRef.current.play().catch(e => {
+        console.error("Audio playback failed:", e);
+        toast({
+            variant: "destructive",
+            title: "Audio Error",
+            description: "Failed to play audio.",
+          });
+      });
     }
   };
 
@@ -81,19 +110,18 @@ export default function Home() {
       }
       
       if (isHandsFreeMode) {
-        try {
           const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
           if (audioResponse.audio) {
             speak(audioResponse.audio);
+          } else {
+            toast({
+              variant: "destructive",
+              title: "Audio Error",
+              description: "Failed to generate audio. Please try again.",
+            });
+            // If audio fails, still restart listening in hands-free mode
+            startListening();
           }
-        } catch (audioError) {
-          console.error("Failed to get AI audio response:", audioError);
-          toast({
-            variant: "destructive",
-            title: "Audio Error",
-            description: "Failed to generate audio. Please try again.",
-          });
-        }
       }
     } catch (error) {
       console.error("Failed to get AI response:", error);
@@ -132,14 +160,13 @@ export default function Home() {
       });
       return;
     }
-    
-    const nextIsHandsFreeMode = !isHandsFreeMode;
-    setIsHandsFreeMode(nextIsHandsFreeMode);
 
-    if (nextIsHandsFreeMode) {
-      startListening();
-    } else {
+    if (isListening) {
       stopListening();
+      setIsHandsFreeMode(false);
+    } else {
+      setIsHandsFreeMode(true);
+      startListening();
     }
   };
 
@@ -225,11 +252,12 @@ export default function Home() {
                       handleSubmit(e);
                     }
                   }}
+                  disabled={isListening}
                 />
                 <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isHandsFreeMode ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground')}>
+                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', (isListening || isHandsFreeMode) ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground')}>
                         {isListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                         <span className="sr-only">{isHandsFreeMode ? "Stop hands-free mode" : "Start hands-free mode"}</span>
                       </Button>

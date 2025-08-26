@@ -19,7 +19,7 @@ const TextToSpeechInputSchema = z.object({
 export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
 const TextToSpeechOutputSchema = z.object({
-  audio: z.string().describe("The base64-encoded audio data URI in WAV format.").optional(),
+  audio: z.string().describe("The base64-encoded audio data URI in WAV format.").nullable(),
 });
 export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
@@ -35,30 +35,36 @@ const textToSpeechFlow = ai.defineFlow(
     outputSchema: TextToSpeechOutputSchema,
   },
   async ({ text, language }) => {
-    const { media } = await ai.generate({
-      model: 'googleai/gemini-2.5-flash-preview-tts',
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+    try {
+      const { media } = await ai.generate({
+        model: 'googleai/gemini-2.5-flash-preview-tts',
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
           },
         },
-      },
-      prompt: text,
-      custom: {
-        languageCode: language,
+        prompt: text,
+        custom: {
+          languageCode: language,
+        }
+      });
+      if (!media?.url) {
+        console.error('TTS service did not return media URL.');
+        return { audio: null };
       }
-    });
-    if (!media) {
-      throw new Error('No audio was generated from TTS service.');
+      const audioBuffer = Buffer.from(
+        media.url.substring(media.url.indexOf(',') + 1),
+        'base64'
+      );
+      const audioDataUri = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
+      return { audio: audioDataUri };
+    } catch (error) {
+        console.error("Error in textToSpeechFlow:", error);
+        return { audio: null };
     }
-    const audioBuffer = Buffer.from(
-      media.url.substring(media.url.indexOf(',') + 1),
-      'base64'
-    );
-    const audioDataUri = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
-    return { audio: audioDataUri };
   }
 );
 
