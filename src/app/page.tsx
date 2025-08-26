@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useSpeech } from "@/hooks/use-speech";
 import { useToast } from "@/hooks/use-toast";
 import type { Message } from "@/lib/types";
@@ -21,7 +20,7 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isSoundOn, setIsSoundOn] = useLocalStorage("bumblebee-sound-on", true);
+  const [isSoundOn, setIsSoundOn] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
   const [isHandsFreeMode, setIsHandsFreeMode] = useState(false);
 
@@ -32,7 +31,15 @@ export default function Home() {
 
   useEffect(() => {
     setIsMounted(true);
+    const soundOn = localStorage.getItem("bumblebee-sound-on");
+    if (soundOn) {
+      setIsSoundOn(JSON.parse(soundOn));
+    }
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem("bumblebee-sound-on", JSON.stringify(isSoundOn));
+  }, [isSoundOn]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
