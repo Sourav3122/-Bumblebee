@@ -30,6 +30,8 @@ export default function Home() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const prevTranscriptRef = useRef("");
   const audioRef = useRef<HTMLAudioElement>(null);
+  const audioQueueRef = useRef<{ text: string; lang: string; onEnd?: () => void } | null>(null);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -50,26 +52,43 @@ export default function Home() {
     }
   }, [transcript]);
 
-  const speak = useCallback(async (text: string, lang: string, onEnd?: () => void) => {
-    try {
-      const { audio } = await getAiSpeech(text, lang);
-      if (audioRef.current) {
-        audioRef.current.src = audio;
-        audioRef.current.play();
-        audioRef.current.onended = () => {
-          onEnd?.();
-        };
+  const processAudioQueue = useCallback(async () => {
+    if (audioQueueRef.current && !isAudioPlaying) {
+      setIsAudioPlaying(true);
+      const { text, lang, onEnd } = audioQueueRef.current;
+      audioQueueRef.current = null;
+      try {
+        const { audio } = await getAiSpeech(text, lang);
+        if (audioRef.current) {
+          audioRef.current.src = audio;
+          audioRef.current.play();
+          audioRef.current.onended = () => {
+            setIsAudioPlaying(false);
+            onEnd?.();
+          };
+        }
+      } catch (error) {
+        console.error("Failed to play audio:", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to play audio response.",
+        });
+        setIsAudioPlaying(false);
+        onEnd?.();
       }
-    } catch (error) {
-      console.error("Failed to play audio:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to play audio response.",
-      });
-      onEnd?.();
     }
-  }, [toast]);
+  }, [isAudioPlaying, toast]);
+
+  useEffect(() => {
+    processAudioQueue();
+  }, [processAudioQueue]);
+
+  const speak = useCallback((text: string, lang: string, onEnd?: () => void) => {
+    audioQueueRef.current = { text, lang, onEnd };
+    processAudioQueue();
+  }, [processAudioQueue]);
+
 
   const handleSendMessage = useCallback(
     async (messageContent: string) => {
@@ -93,7 +112,7 @@ export default function Home() {
         if (aiResponse.language) {
           setCurrentLang(aiResponse.language);
         }
-
+        
         if (isHandsFreeMode) {
           speak(aiResponse.answer, aiResponse.language, () => {
             if (isHandsFreeMode) {
