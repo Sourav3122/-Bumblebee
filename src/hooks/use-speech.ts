@@ -28,6 +28,13 @@ export const useSpeech = (lang: string = 'en-US'): UseSpeechReturn => {
     }
   }, [lang]);
 
+  useEffect(() => {
+    // Update language if it changes
+    if (recognitionRef.current) {
+        recognitionRef.current.lang = lang;
+    }
+  }, [lang]);
+
   const startListening = useCallback(() => {
     const recognition = recognitionRef.current;
     if (recognition && !isListening) {
