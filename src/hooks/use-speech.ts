@@ -7,7 +7,7 @@ type UseSpeechReturn = {
   transcript: string;
   startListening: () => void;
   stopListening: () => void;
-  speak: (text: string, onEnd?: () => void) => void;
+  speak: (text: string, lang?: string, onEnd?: () => void) => void;
   isSpeechSupported: boolean;
 };
 
@@ -40,11 +40,12 @@ export const useSpeech = (): UseSpeechReturn => {
     }
   }, [isListening]);
 
-  const speak = useCallback((text: string, onEnd?: () => void) => {
+  const speak = useCallback((text: string, lang: string = 'en-US', onEnd?: () => void) => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       // Cancel any ongoing speech
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => {
         setIsSpeaking(false);

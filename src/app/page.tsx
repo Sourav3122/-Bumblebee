@@ -68,7 +68,7 @@ export default function Home() {
         setMessages((prev) => [...prev, assistantMessage]);
 
         if (isHandsFreeMode) {
-          speak(aiResponse.answer, () => {
+          speak(aiResponse.answer, aiResponse.language, () => {
             if (isHandsFreeMode) {
               startListening();
             }
