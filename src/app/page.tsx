@@ -47,10 +47,10 @@ export default function Home() {
   }, [messages]);
 
   useEffect(() => {
-    if (transcript) {
+    if (transcript && isListening) {
       setInput(transcript);
     }
-  }, [transcript]);
+  }, [transcript, isListening]);
 
   const speak = useCallback((audio: string, onEnd?: () => void) => {
     if (audioRef.current) {
@@ -71,7 +71,7 @@ export default function Home() {
   }, [toast]);
 
   const handleSendMessage = useCallback(
-    async (messageContent: string, isVoiceInput: boolean = false) => {
+    async (messageContent: string) => {
       const trimmedInput = messageContent.trim();
       if (!trimmedInput || isLoading) return;
 
@@ -93,7 +93,7 @@ export default function Home() {
           setCurrentLang(aiResponse.language);
         }
 
-        if (isVoiceInput) {
+        if (isHandsFreeMode) {
           try {
             const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
             if (audioResponse.audio) {
@@ -136,17 +136,26 @@ export default function Home() {
   
   useEffect(() => {
     if (isHandsFreeMode && !isListening && transcript && transcript !== prevTranscriptRef.current) {
-        handleSendMessage(transcript, true);
+        stopListening();
+        handleSendMessage(transcript);
     }
     prevTranscriptRef.current = transcript;
-  }, [isListening, transcript, isHandsFreeMode, handleSendMessage]);
+  }, [isListening, transcript, isHandsFreeMode, handleSendMessage, stopListening]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (isListening) {
-      stopListening();
+     if (isHandsFreeMode) {
+      if (isListening) {
+        stopListening();
+        if(input.trim()) {
+            handleSendMessage(input);
+        } else {
+            startListening();
+        }
+      }
+    } else {
+      handleSendMessage(input);
     }
-    handleSendMessage(input);
   }
 
   const handleClearHistory = () => {
@@ -166,12 +175,13 @@ export default function Home() {
       });
       return;
     }
-    const nextIsListening = !isListening;
-    if (nextIsListening) {
-      setIsHandsFreeMode(true);
+    
+    const nextIsHandsFreeMode = !isHandsFreeMode;
+    setIsHandsFreeMode(nextIsHandsFreeMode);
+
+    if (nextIsHandsFreeMode) {
       startListening();
     } else {
-      setIsHandsFreeMode(false);
       stopListening();
     }
   };
@@ -250,7 +260,7 @@ export default function Home() {
                 <Textarea
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask a health-related question..."
+                  placeholder={isListening ? "Listening..." : "Ask a health-related question..."}
                   className="min-h-[64px] resize-none rounded-xl border-2 border-input bg-background/80 p-4 pr-32 shadow-sm focus-visible:ring-primary/40"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
@@ -258,16 +268,17 @@ export default function Home() {
                       handleSubmit(e);
                     }
                   }}
+                  disabled={isHandsFreeMode && isListening}
                 />
                 <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isListening ? 'bg-primary/90 text-primary-foreground' : 'bg-secondary text-secondary-foreground')}>
-                        {isListening ? <MicOff /> : <Mic />}
-                        <span className="sr-only">{isListening ? "Stop listening" : "Start listening"}</span>
+                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isHandsFreeMode ? 'bg-primary/90 text-primary-foreground' : 'bg-secondary text-secondary-foreground')}>
+                        {isHandsFreeMode ? <MicOff /> : <Mic />}
+                        <span className="sr-only">{isHandsFreeMode ? "Stop hands-free mode" : "Start hands-free mode"}</span>
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>{isListening ? "Stop listening" : "Start listening"}</TooltipContent>
+                    <TooltipContent>{isHandsFreeMode ? "Stop hands-free mode" : "Start hands-free mode"}</TooltipContent>
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -287,3 +298,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
