@@ -12,14 +12,12 @@ export async function getAiTextResponse(query: string): Promise<IntelligentRespo
     return response;
   } catch (error) {
     console.error("Error getting AI response:", error);
-    // Potentially re-throw or return a structured error object
     throw new Error("Failed to get a response from the AI assistant.");
   }
 }
 
 export async function getAiAudioResponse(text: string, language: string): Promise<TextToSpeechOutput> {
     if (!text) {
-        // Return an empty response instead of throwing, so the client can handle it.
         return { audio: undefined };
     }
     try {
@@ -27,7 +25,6 @@ export async function getAiAudioResponse(text: string, language: string): Promis
         return response;
     } catch (error) {
         console.error("Error getting AI audio response:", error);
-        // Return an empty response instead of throwing.
         return { audio: undefined };
     }
 }

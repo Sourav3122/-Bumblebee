@@ -53,20 +53,32 @@ export default function Home() {
   }, [transcript, isListening]);
 
   const speak = useCallback((audio: string, onEnd?: () => void) => {
-    if (audioRef.current) {
+    if (audioRef.current && audio) {
       audioRef.current.src = audio;
-      audioRef.current.play();
+      audioRef.current.play().catch((e) => {
+         console.error("Error playing audio:", e);
+         toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Failed to play audio response.",
+         });
+         onEnd?.();
+      });
+
       audioRef.current.onended = () => {
         onEnd?.();
       };
       audioRef.current.onerror = () => {
-        onEnd?.();
+        console.error("Audio playback error.");
         toast({
             variant: "destructive",
             title: "Error",
-            description: "Failed to play audio response.",
+            description: "An error occurred during audio playback.",
         });
+        onEnd?.();
       }
+    } else {
+        onEnd?.();
     }
   }, [toast]);
 
@@ -96,7 +108,7 @@ export default function Home() {
         if (isHandsFreeMode) {
           try {
             const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
-            if (audioResponse.audio) {
+            if (audioResponse?.audio) {
               speak(audioResponse.audio, () => {
                 if (isHandsFreeMode) {
                   startListening();
@@ -280,7 +292,7 @@ export default function Home() {
                 <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isHandsFreeMode ? 'bg-primary/90 text-primary-foreground' : 'bg-secondary text-secondary-foreground')}>
+                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isHandsFreeMode ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground')}>
                         {isHandsFreeMode ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                         <span className="sr-only">{isHandsFreeMode ? "Stop hands-free mode" : "Start hands-free mode"}</span>
                       </Button>
