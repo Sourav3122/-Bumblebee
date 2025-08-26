@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 type UseSpeechReturn = {
   isListening: boolean;
   transcript: string;
+  finalTranscript: string;
   startListening: () => void;
   stopListening: () => void;
   isSpeechSupported: boolean;
@@ -13,66 +14,83 @@ type UseSpeechReturn = {
 export const useSpeech = (lang: string = 'en-US'): UseSpeechReturn => {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
+  const [finalTranscript, setFinalTranscript] = useState('');
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
 
-  const recognition = useMemo(() => {
+  useEffect(() => {
     if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       const rec = new SpeechRecognition();
       rec.continuous = true;
       rec.interimResults = true;
       rec.lang = lang;
-      return rec;
+      recognitionRef.current = rec;
     }
-    return null;
   }, [lang]);
 
   const startListening = useCallback(() => {
+    const recognition = recognitionRef.current;
     if (recognition && !isListening) {
       setTranscript('');
+      setFinalTranscript('');
       recognition.start();
       setIsListening(true);
     }
-  }, [recognition, isListening]);
+  }, [isListening]);
 
   const stopListening = useCallback(() => {
+    const recognition = recognitionRef.current;
     if (recognition && isListening) {
       recognition.stop();
       setIsListening(false);
     }
-  }, [recognition, isListening]);
+  }, [isListening]);
 
   useEffect(() => {
+    const recognition = recognitionRef.current;
     if (!recognition) return;
 
-    recognition.onresult = (event: SpeechRecognitionEvent) => {
-      let finalTranscript = '';
+    const handleResult = (event: SpeechRecognitionEvent) => {
+      let interimTranscript = '';
+      let finalTranscriptResult = '';
+      
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         if (event.results[i].isFinal) {
-          finalTranscript += event.results[i][0].transcript;
+          finalTranscriptResult += event.results[i][0].transcript;
+        } else {
+          interimTranscript += event.results[i][0].transcript;
         }
       }
-      if (finalTranscript) {
-        setTranscript(finalTranscript);
+      
+      setTranscript(interimTranscript);
+      
+      if(finalTranscriptResult.trim()){
+        setFinalTranscript(finalTranscriptResult);
+        stopListening();
       }
     };
     
-    recognition.onspeechend = () => {
-        recognition?.stop();
-    }
-
-    recognition.onend = () => {
+    const handleEnd = () => {
         setIsListening(false);
+        setTranscript('');
     };
+
+    recognition.addEventListener('result', handleResult);
+    recognition.addEventListener('end', handleEnd);
 
     return () => {
-      if(recognition){
-        recognition.abort();
-        recognition.onresult = null;
-        recognition.onend = null;
-        recognition.onspeechend = null;
-      }
+      recognition.removeEventListener('result', handleResult);
+      recognition.removeEventListener('end', handleEnd);
+      recognition.abort();
     };
-  }, [recognition]);
+  }, [stopListening]);
 
-  return { isListening, transcript, startListening, stopListening, isSpeechSupported: !!recognition };
+  return { 
+    isListening, 
+    transcript, 
+    finalTranscript, 
+    startListening, 
+    stopListening, 
+    isSpeechSupported: !!recognitionRef.current 
+  };
 };

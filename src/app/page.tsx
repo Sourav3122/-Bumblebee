@@ -24,14 +24,12 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [isHandsFree, setIsHandsFree] = useState(false);
 
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
-  const { isListening, transcript, startListening, stopListening, isSpeechSupported } = useSpeech('en-US');
-  const previousIsListening = useRef(false);
-
+  const { isListening, transcript, finalTranscript, startListening, stopListening, isSpeechSupported } = useSpeech('en-US');
+  
   useEffect(() => {
     setIsMounted(true);
   }, []);
@@ -52,12 +50,10 @@ export default function Home() {
   }, [messages]);
 
   useEffect(() => {
-    // When listening stops and there's a transcript, send the message automatically
-    if (previousIsListening.current && !isListening && transcript.trim()) {
-      handleSendMessage(transcript);
+    if (finalTranscript) {
+      handleSendMessage(finalTranscript);
     }
-    previousIsListening.current = isListening;
-  }, [isListening, transcript]);
+  }, [finalTranscript]);
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
