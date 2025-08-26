@@ -120,7 +120,9 @@ export default function Home() {
               description: "Failed to generate audio. Please try again.",
             });
             // If audio fails, still restart listening in hands-free mode
-            startListening();
+            if (isHandsFreeMode) {
+              startListening();
+            }
           }
       }
     } catch (error) {

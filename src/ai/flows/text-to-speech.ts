@@ -44,6 +44,7 @@ const textToSpeechFlow = ai.defineFlow(
             voiceConfig: {
               prebuiltVoiceConfig: { voiceName: 'Algenib' },
             },
+            languageCode: language,
           },
         },
         prompt: text,
