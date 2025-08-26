@@ -71,7 +71,7 @@ export default function Home() {
   }, [toast]);
 
   const handleSendMessage = useCallback(
-    async (messageContent: string) => {
+    async (messageContent: string, isVoiceInput: boolean = false) => {
       const trimmedInput = messageContent.trim();
       if (!trimmedInput || isLoading) return;
 
@@ -93,7 +93,7 @@ export default function Home() {
           setCurrentLang(aiResponse.language);
         }
 
-        if (isHandsFreeMode) {
+        if (isVoiceInput) {
           try {
             const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
             if (audioResponse.audio) {
@@ -136,7 +136,7 @@ export default function Home() {
   
   useEffect(() => {
     if (isHandsFreeMode && !isListening && transcript && transcript !== prevTranscriptRef.current) {
-        handleSendMessage(transcript);
+        handleSendMessage(transcript, true);
     }
     prevTranscriptRef.current = transcript;
   }, [isListening, transcript, isHandsFreeMode, handleSendMessage]);
