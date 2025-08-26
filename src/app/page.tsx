@@ -30,6 +30,7 @@ export default function Home() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
   const { isListening, transcript, startListening, stopListening, isSpeechSupported } = useSpeech('en-US');
+  const previousIsListening = useRef(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -49,6 +50,14 @@ export default function Home() {
       });
     }
   }, [messages]);
+
+  useEffect(() => {
+    // When listening stops and there's a transcript, send the message automatically
+    if (previousIsListening.current && !isListening && transcript.trim()) {
+      handleSendMessage(transcript);
+    }
+    previousIsListening.current = isListening;
+  }, [isListening, transcript]);
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
