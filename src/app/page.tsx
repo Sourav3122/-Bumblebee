@@ -32,12 +32,15 @@ export default function Home() {
 
   useEffect(() => {
     setIsMounted(true);
+  }, []);
+  
+  useEffect(() => {
     const soundOn = localStorage.getItem("bumblebee-sound-on");
     if (soundOn) {
       setIsSoundOn(JSON.parse(soundOn));
     }
   }, []);
-  
+
   useEffect(() => {
     if (isMounted) {
       localStorage.setItem("bumblebee-sound-on", JSON.stringify(isSoundOn));
@@ -58,44 +61,51 @@ export default function Home() {
       setInput(transcript);
     }
   }, [transcript]);
-  
-  const handleSendMessage = useCallback(async (messageContent: string) => {
-    const trimmedInput = messageContent.trim();
-    if (!trimmedInput || isLoading) return;
 
-    const newMessage: Message = { id: Date.now().toString(), role: "user", content: trimmedInput };
-    setMessages((prev) => [...prev, newMessage]);
-    setInput("");
-    setIsLoading(true);
+  const handleSendMessage = useCallback(
+    async (messageContent: string) => {
+      const trimmedInput = messageContent.trim();
+      if (!trimmedInput || isLoading) return;
 
-    try {
-      const aiResponse = await getAiResponse(trimmedInput);
-      const assistantMessage: Message = { id: Date.now().toString(), role: "assistant", content: aiResponse.answer };
-      setMessages((prev) => [...prev, assistantMessage]);
+      const newMessage: Message = { id: Date.now().toString(), role: "user", content: trimmedInput };
+      setMessages((prev) => [...prev, newMessage]);
+      setInput("");
+      setIsLoading(true);
 
-      if (isSoundOn) {
-        speak(aiResponse.answer, () => {
-          if (isHandsFreeMode) {
-            startListening();
-          }
+      try {
+        const aiResponse = await getAiResponse(trimmedInput);
+        const assistantMessage: Message = {
+          id: Date.now().toString(),
+          role: "assistant",
+          content: aiResponse.answer,
+        };
+        setMessages((prev) => [...prev, assistantMessage]);
+
+        if (isSoundOn) {
+          speak(aiResponse.answer, () => {
+            if (isHandsFreeMode) {
+              startListening();
+            }
+          });
+        } else if (isHandsFreeMode) {
+          startListening();
+        }
+      } catch (error) {
+        console.error("Failed to get AI response:", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to get a response. Please try again.",
         });
-      } else if (isHandsFreeMode) {
-        startListening();
+        if (isHandsFreeMode) {
+          startListening();
+        }
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error("Failed to get AI response:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to get a response. Please try again.",
-      });
-      if(isHandsFreeMode) {
-        startListening();
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [isLoading, isSoundOn, isHandsFreeMode, speak, startListening, toast]);
+    },
+    [isLoading, isSoundOn, isHandsFreeMode, speak, startListening, toast]
+  );
   
   useEffect(() => {
     if (isHandsFreeMode && !isListening && transcript && transcript !== prevTranscriptRef.current) {
@@ -147,9 +157,9 @@ export default function Home() {
   }
 
   return (
-     <div className="flex min-h-screen items-center justify-center bg-background">
+     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <TooltipProvider delayDuration={0}>
-        <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card shadow-lg">
+        <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card shadow-xl">
           <header className="flex h-20 shrink-0 items-center justify-between border-b px-6">
             <div className="flex items-center gap-3">
               <BumblebeeLogo className="h-8 w-8 text-primary" />

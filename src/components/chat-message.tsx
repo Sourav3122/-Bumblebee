@@ -30,7 +30,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
             "rounded-2xl px-4 py-3",
             isUser
               ? "rounded-br-none bg-primary text-primary-foreground"
-              : "rounded-bl-none bg-card-foreground/5"
+              : "rounded-bl-none bg-muted"
           )}
         >
           <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
@@ -38,7 +38,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
       </div>
       {isUser && (
         <Avatar className="h-9 w-9 shrink-0 border">
-          <AvatarFallback className="bg-accent/50 text-accent-foreground">
+          <AvatarFallback className="bg-secondary text-secondary-foreground">
             <User className="h-5 w-5" />
           </AvatarFallback>
         </Avatar>
