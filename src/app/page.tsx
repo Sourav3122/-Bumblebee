@@ -56,7 +56,7 @@ export default function Home() {
       handleSendMessage(finalTranscript);
     }
   }, [finalTranscript]);
-  
+
   const handleAudioEnded = () => {
     if (isHandsFreeMode) {
       startListening();
@@ -93,7 +93,6 @@ export default function Home() {
       }
     }
   };
-
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
