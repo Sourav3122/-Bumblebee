@@ -262,7 +262,7 @@ export default function Home() {
                 <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon" onClick={toggleListening} className={cn('h-10 w-10 text-muted-foreground transition-colors hover:text-primary', isListening ? 'text-primary bg-primary/10' : '')}>
+                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isListening ? 'bg-primary/90 text-primary-foreground' : 'bg-secondary text-secondary-foreground')}>
                         {isListening ? <MicOff /> : <Mic />}
                         <span className="sr-only">{isListening ? "Stop listening" : "Start listening"}</span>
                       </Button>
