@@ -10,22 +10,20 @@ export function BumblebeeLogo(props: SVGProps<SVGSVGElement>) {
     >
       <title>Healthcare Logo</title>
       <style>{`
-        .health-logo-pulse {
-          animation: pulse 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        .health-logo-heartbeat {
+          animation: heartbeat 1.5s ease-in-out infinite;
           transform-origin: center;
         }
-        @keyframes pulse {
-          0%, 100% {
-            transform: scale(1);
-            opacity: 1;
-          }
-          50% {
-            transform: scale(1.1);
-            opacity: 0.9;
-          }
+        @keyframes heartbeat {
+          0% { transform: scale(1); }
+          10% { transform: scale(1.15); }
+          20% { transform: scale(1); }
+          30% { transform: scale(1.15); }
+          40% { transform: scale(1); }
+          100% { transform: scale(1); }
         }
       `}</style>
-      <g className="health-logo-pulse">
+      <g className="health-logo-heartbeat">
         <path
           fill="hsl(var(--primary))"
           d="M13 4v5h5v2h-5v5h-2v-5H6v-2h5V4h2z"
