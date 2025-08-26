@@ -59,6 +59,11 @@ const textToSpeechFlow = ai.defineFlow(
       );
       
       const wavAudio = await toWav(audioBuffer);
+      
+      if (!wavAudio) {
+        throw new Error('Failed to convert audio to WAV format.');
+      }
+
       return { audio: 'data:audio/wav;base64,' + wavAudio };
 
     } catch (error) {
