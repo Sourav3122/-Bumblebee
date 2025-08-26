@@ -11,13 +11,18 @@ export function BumblebeeLogo(props: SVGProps<SVGSVGElement>) {
       <title>Healthcare Logo</title>
       <style>{`
         .health-logo-pulse {
-          animation: pulse 2s ease-in-out infinite;
+          animation: pulse 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
           transform-origin: center;
         }
         @keyframes pulse {
-          0% { transform: scale(1); }
-          50% { transform: scale(1.05); }
-          100% { transform: scale(1); }
+          0%, 100% {
+            transform: scale(1);
+            opacity: 1;
+          }
+          50% {
+            transform: scale(1.1);
+            opacity: 0.9;
+          }
         }
       `}</style>
       <g className="health-logo-pulse">
