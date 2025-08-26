@@ -23,9 +23,10 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [isHandsFreeMode, setIsHandsFreeMode] = useState(false);
+  const [currentLang, setCurrentLang] = useState('en-US');
 
   const { toast } = useToast();
-  const { isListening, transcript, startListening, stopListening, speak, isSpeechSupported } = useSpeech();
+  const { isListening, transcript, startListening, stopListening, speak, isSpeechSupported } = useSpeech(currentLang);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const prevTranscriptRef = useRef("");
 
@@ -66,6 +67,10 @@ export default function Home() {
           content: aiResponse.answer,
         };
         setMessages((prev) => [...prev, assistantMessage]);
+
+        if (aiResponse.language) {
+          setCurrentLang(aiResponse.language);
+        }
 
         if (isHandsFreeMode) {
           speak(aiResponse.answer, aiResponse.language, () => {
@@ -162,8 +167,8 @@ export default function Home() {
             </div>
           </header>
 
-          <main className="flex-1 overflow-hidden">
-            <ScrollArea className="h-full" ref={scrollAreaRef}>
+          <main className="flex flex-1 flex-col overflow-hidden">
+            <ScrollArea className="flex-1" ref={scrollAreaRef}>
               <div className="mx-auto max-w-3xl space-y-8 p-6">
                 {messages.length > 0 ? (
                   messages.map((message) => <ChatMessage key={message.id} message={message} />)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 
 type UseSpeechReturn = {
   isListening: boolean;
@@ -11,34 +11,37 @@ type UseSpeechReturn = {
   isSpeechSupported: boolean;
 };
 
-let recognition: SpeechRecognition | null = null;
-if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    recognition = new SpeechRecognition();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = 'en-US';
-}
-
-
-export const useSpeech = (): UseSpeechReturn => {
+export const useSpeech = (lang: string = 'en-US'): UseSpeechReturn => {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
 
+  const recognition = useMemo(() => {
+    if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SpeechRecognition();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = lang;
+      return rec;
+    }
+    return null;
+  }, [lang]);
+
   const startListening = useCallback(() => {
     if (recognition && !isListening) {
+      setTranscript('');
       recognition.start();
       setIsListening(true);
     }
-  }, [isListening]);
+  }, [recognition, isListening]);
 
   const stopListening = useCallback(() => {
     if (recognition && isListening) {
       recognition.stop();
       setIsListening(false);
     }
-  }, [isListening]);
+  }, [recognition, isListening]);
 
   const speak = useCallback((text: string, lang: string = 'en-US', onEnd?: () => void) => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -87,12 +90,13 @@ export const useSpeech = (): UseSpeechReturn => {
 
     return () => {
       if(recognition){
+        recognition.abort();
         recognition.onresult = null;
         recognition.onend = null;
         recognition.onspeechend = null;
       }
     };
-  }, []);
+  }, [recognition]);
 
   return { isListening, transcript, startListening, stopListening, speak, isSpeechSupported: !!recognition };
 };
