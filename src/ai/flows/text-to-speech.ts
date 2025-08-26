@@ -46,8 +46,6 @@ const textToSpeechFlow = ai.defineFlow(
         },
       },
       prompt: text,
-      // Pass the language to the model. Note that this is not a standard Genkit parameter but a model-specific one.
-      // We will have to pass it in `custom` field.
       custom: {
         languageCode: language,
       }
