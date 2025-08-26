@@ -1,7 +1,8 @@
-import { Bot, User } from "lucide-react";
+import { User } from "lucide-react";
 import type { Message } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { BumblebeeLogo } from "@/components/icons";
 
 type ChatMessageProps = {
   message: Message;
@@ -15,7 +16,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
       {!isUser && (
         <Avatar className="h-9 w-9 shrink-0 border">
           <AvatarFallback className="bg-primary/10">
-            <Bot className="h-5 w-5 text-primary" />
+            <BumblebeeLogo className="h-5 w-5 text-primary" />
           </AvatarFallback>
         </Avatar>
       )}

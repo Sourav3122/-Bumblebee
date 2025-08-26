@@ -213,7 +213,7 @@ export default function Home() {
                     <div className="flex items-start gap-4 pl-2 pt-2">
                       <Avatar className="h-9 w-9 border">
                         <AvatarFallback className="bg-primary/10">
-                          <Bot className="h-5 w-5 text-primary" />
+                          <BumblebeeLogo className="h-5 w-5 text-primary" />
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex items-center gap-2 text-muted-foreground pt-2">
