@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bot, LoaderCircle, Mic, MicOff, SendHorizontal, Trash2 } from "lucide-react";
 
-import { getAiResponse, getAiSpeech } from "@/app/actions";
+import { getAiResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -30,7 +30,6 @@ export default function Home() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const prevTranscriptRef = useRef("");
   const audioRef = useRef<HTMLAudioElement>(null);
-  const audioQueueRef = useRef<{ text: string; lang: string; onEnd?: () => void } | null>(null);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
 
   useEffect(() => {
@@ -52,42 +51,26 @@ export default function Home() {
     }
   }, [transcript]);
 
-  const processAudioQueue = useCallback(async () => {
-    if (audioQueueRef.current && !isAudioPlaying) {
+  const speak = useCallback((audio: string, onEnd?: () => void) => {
+    if (audioRef.current) {
       setIsAudioPlaying(true);
-      const { text, lang, onEnd } = audioQueueRef.current;
-      audioQueueRef.current = null;
-      try {
-        const { audio } = await getAiSpeech(text, lang);
-        if (audioRef.current) {
-          audioRef.current.src = audio;
-          audioRef.current.play();
-          audioRef.current.onended = () => {
-            setIsAudioPlaying(false);
-            onEnd?.();
-          };
-        }
-      } catch (error) {
-        console.error("Failed to play audio:", error);
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to play audio response.",
-        });
+      audioRef.current.src = audio;
+      audioRef.current.play();
+      audioRef.current.onended = () => {
         setIsAudioPlaying(false);
         onEnd?.();
+      };
+      audioRef.current.onerror = () => {
+        setIsAudioPlaying(false);
+        onEnd?.();
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Failed to play audio response.",
+        });
       }
     }
-  }, [isAudioPlaying, toast]);
-
-  useEffect(() => {
-    processAudioQueue();
-  }, [processAudioQueue]);
-
-  const speak = useCallback((text: string, lang: string, onEnd?: () => void) => {
-    audioQueueRef.current = { text, lang, onEnd };
-    processAudioQueue();
-  }, [processAudioQueue]);
+  }, [toast]);
 
 
   const handleSendMessage = useCallback(
@@ -113,8 +96,8 @@ export default function Home() {
           setCurrentLang(aiResponse.language);
         }
         
-        if (isHandsFreeMode) {
-          speak(aiResponse.answer, aiResponse.language, () => {
+        if (isHandsFreeMode && aiResponse.audio) {
+          speak(aiResponse.audio, () => {
             if (isHandsFreeMode) {
               startListening();
             }
