@@ -2,7 +2,7 @@
 
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bot, LoaderCircle, Mic, MicOff, SendHorizontal, Trash2, Volume2, VolumeX } from "lucide-react";
+import { Bot, LoaderCircle, Mic, MicOff, SendHorizontal, Trash2 } from "lucide-react";
 
 import { getAiResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
@@ -21,7 +21,6 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isSoundOn, setIsSoundOn] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
   const [isHandsFreeMode, setIsHandsFreeMode] = useState(false);
 
@@ -33,19 +32,6 @@ export default function Home() {
   useEffect(() => {
     setIsMounted(true);
   }, []);
-  
-  useEffect(() => {
-    const soundOn = localStorage.getItem("bumblebee-sound-on");
-    if (soundOn) {
-      setIsSoundOn(JSON.parse(soundOn));
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem("bumblebee-sound-on", JSON.stringify(isSoundOn));
-    }
-  }, [isSoundOn, isMounted]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -81,14 +67,12 @@ export default function Home() {
         };
         setMessages((prev) => [...prev, assistantMessage]);
 
-        if (isSoundOn) {
+        if (isHandsFreeMode) {
           speak(aiResponse.answer, () => {
             if (isHandsFreeMode) {
               startListening();
             }
           });
-        } else if (isHandsFreeMode) {
-          startListening();
         }
       } catch (error) {
         console.error("Failed to get AI response:", error);
@@ -104,7 +88,7 @@ export default function Home() {
         setIsLoading(false);
       }
     },
-    [isLoading, isSoundOn, isHandsFreeMode, speak, startListening, toast]
+    [isLoading, isHandsFreeMode, speak, startListening, toast]
   );
   
   useEffect(() => {
@@ -162,19 +146,10 @@ export default function Home() {
         <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card shadow-xl">
           <header className="flex h-20 shrink-0 items-center justify-between border-b px-6">
             <div className="flex items-center gap-3">
-              <BumblebeeLogo className="h-8 w-8 text-primary" />
+              <BumblebeeLogo className="h-8 w-8" />
               <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">Bumblebee</h1>
             </div>
             <div className="flex items-center gap-1">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" onClick={() => setIsSoundOn(!isSoundOn)}>
-                    {isSoundOn ? <Volume2 /> : <VolumeX />}
-                    <span className="sr-only">{isSoundOn ? "Mute" : "Unmute"}</span>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{isSoundOn ? "Mute" : "Unmute"}</TooltipContent>
-              </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button variant="ghost" size="icon" onClick={handleClearHistory} disabled={messages.length === 0}>
