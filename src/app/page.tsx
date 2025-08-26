@@ -63,15 +63,24 @@ export default function Home() {
       const audioPlayer = audioRef.current;
       if (audioPlayer) {
         audioPlayer.src = audio;
-        await audioPlayer.play();
         
-        const onAudioEnd = () => {
-          if (isVoiceMode) {
-            startListening();
-          }
-          audioPlayer.removeEventListener('ended', onAudioEnd);
-        };
-        audioPlayer.addEventListener('ended', onAudioEnd);
+        const playPromise = audioPlayer.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            const onAudioEnd = () => {
+              if (isVoiceMode) {
+                startListening();
+              }
+              audioPlayer.removeEventListener('ended', onAudioEnd);
+            };
+            audioPlayer.addEventListener('ended', onAudioEnd);
+          }).catch(error => {
+             console.error("Audio playback failed:", error);
+             if(isVoiceMode) {
+                startListening();
+             }
+          });
+        }
       }
     } catch (error) {
       console.error("Failed to generate or play audio:", error);
@@ -137,10 +146,10 @@ export default function Home() {
   const handleMicClick = () => {
     if (isListening) {
       stopListening();
+    } else if (isVoiceMode) {
+        startListening();
     } else {
-      if (!isVoiceMode) {
-        setIsVoiceMode(true);
-      }
+      setIsVoiceMode(true);
       startListening();
     }
   };
@@ -183,17 +192,6 @@ export default function Home() {
                 </TooltipTrigger>
                 <TooltipContent>Clear history</TooltipContent>
               </Tooltip>
-              {isSpeechSupported && (
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button type="button" size="icon" variant={isVoiceMode ? 'secondary' : 'ghost'} onClick={toggleVoiceMode} className="h-10 w-10 rounded-full">
-                        <Mic />
-                        <span className="sr-only">{isVoiceMode ? 'Disable voice mode' : 'Enable voice mode'}</span>
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{isVoiceMode ? 'Disable voice mode' : 'Enable voice mode'}</TooltipContent>
-                  </Tooltip>
-              )}
             </div>
           </header>
 
@@ -251,12 +249,12 @@ export default function Home() {
                    {isSpeechSupported && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button type="button" size="icon" variant={isListening ? 'secondary' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
+                        <Button type="button" size="icon" variant={isVoiceMode || isListening ? 'secondary' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
                           <Mic />
-                          <span className="sr-only">{isListening ? 'Stop listening' : 'Start listening'}</span>
+                          <span className="sr-only">{isVoiceMode ? 'Deactivate voice mode' : isListening ? 'Stop listening' : 'Activate voice mode'}</span>
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>{isListening ? 'Stop listening' : 'Start listening'}</TooltipContent>
+                      <TooltipContent>{isVoiceMode ? 'Deactivate voice mode' : isListening ? 'Stop listening' : 'Activate voice mode'}</TooltipContent>
                     </Tooltip>
                   )}
                   <Tooltip>
