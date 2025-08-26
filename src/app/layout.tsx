@@ -34,7 +34,7 @@ export default function RootLayout({
       </head>
       <body className={cn('font-body antialiased', sourceSans.className, manrope.variable)}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <div className="theme-lavender-beige">{children}</div>
+          {children}
           <Toaster />
         </ThemeProvider>
       </body>
