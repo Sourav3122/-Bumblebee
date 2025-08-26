@@ -16,6 +16,7 @@ import { useSpeech } from "@/hooks/use-speech";
 import { useToast } from "@/hooks/use-toast";
 import type { Message } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -181,6 +182,7 @@ export default function Home() {
               <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">Bumblebee</h1>
             </div>
             <div className="flex items-center gap-1">
+              <ThemeSwitcher />
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button variant="ghost" size="icon" onClick={handleClearHistory} disabled={messages.length === 0}>

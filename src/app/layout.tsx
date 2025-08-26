@@ -3,6 +3,7 @@ import { Manrope, Source_Sans_3 } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
+import { ThemeProvider } from '@/components/theme-provider';
 
 const sourceSans = Source_Sans_3({ subsets: ['latin'], variable: '--font-sans' });
 const manrope = Manrope({
@@ -22,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -31,9 +32,11 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className={cn('font-body antialiased theme-lavender-beige', sourceSans.className, manrope.variable)}>
-        {children}
-        <Toaster />
+      <body className={cn('font-body antialiased', sourceSans.className, manrope.variable)}>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <div className="theme-lavender-beige">{children}</div>
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );
