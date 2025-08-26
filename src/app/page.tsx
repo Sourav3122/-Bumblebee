@@ -110,28 +110,20 @@ export default function Home() {
       }
       
       if (isHandsFreeMode) {
-        try {
-          const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
-          if (audioResponse.audio) {
-            speak(audioResponse.audio);
-          } else {
-            // If audio is null, but no error was thrown, it means TTS silently failed.
-            // We still want to restart listening in hands-free mode.
-            if (isHandsFreeMode) {
-              startListening();
-            }
+        const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
+        if (audioResponse.audio) {
+          speak(audioResponse.audio);
+        } else {
+          // If audio is null, but no error was thrown, it means TTS silently failed.
+          // We still want to restart listening in hands-free mode.
+          toast({
+            variant: "destructive",
+            title: "Audio Error",
+            description: "Failed to generate audio. Please try again.",
+          });
+          if (isHandsFreeMode) {
+            startListening();
           }
-        } catch (error) {
-           console.error("Failed to get AI audio response:", error);
-           toast({
-             variant: "destructive",
-             title: "Audio Error",
-             description: "Failed to generate audio. Please try again.",
-           });
-           // If audio fails, still restart listening in hands-free mode
-           if (isHandsFreeMode) {
-             startListening();
-           }
         }
       }
     } catch (error) {
@@ -141,6 +133,10 @@ export default function Home() {
         title: "Error",
         description: "Failed to get a response. Please try again.",
       });
+       // If there's an error, still restart listening in hands-free mode
+       if (isHandsFreeMode) {
+        startListening();
+      }
     } finally {
       setIsLoading(false);
     }
@@ -172,12 +168,15 @@ export default function Home() {
       return;
     }
 
+    const newHandsFreeMode = !isHandsFreeMode;
+    setIsHandsFreeMode(newHandsFreeMode);
+
     if (isListening) {
       stopListening();
-      setIsHandsFreeMode(false);
     } else {
-      setIsHandsFreeMode(true);
-      startListening();
+      if (newHandsFreeMode) {
+        startListening();
+      }
     }
   };
 
@@ -268,12 +267,12 @@ export default function Home() {
                 <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', (isListening || isHandsFreeMode) ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground')}>
-                        {isListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                      <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isHandsFreeMode ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground')}>
+                        {isHandsFreeMode && isListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                         <span className="sr-only">{isHandsFreeMode ? "Stop hands-free mode" : "Start hands-free mode"}</span>
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>{isHandsFreeMode ? "Stop hands-free mode" : "Start hands-free mode"}</TooltipContent>
+                    <TooltipContent>{isHandsFreeMode ? "Hands-free mode ON" : "Hands-free mode OFF"}</TooltipContent>
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
