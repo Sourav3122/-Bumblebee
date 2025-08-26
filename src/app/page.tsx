@@ -274,7 +274,7 @@ export default function Home() {
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isHandsFreeMode ? 'bg-primary/90 text-primary-foreground' : 'bg-secondary text-secondary-foreground')}>
-                        {isHandsFreeMode ? <MicOff /> : <Mic />}
+                        {isHandsFreeMode ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                         <span className="sr-only">{isHandsFreeMode ? "Stop hands-free mode" : "Start hands-free mode"}</span>
                       </Button>
                     </TooltipTrigger>
@@ -298,5 +298,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
