@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Bot, LoaderCircle, Mic, SendHorizontal, Trash2 } from "lucide-react";
 
-import { getAiTextResponse } from "@/app/actions";
+import { getAiTextResponse, getAiSpeechResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -24,7 +24,9 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-
+  const [isVoiceMode, setIsVoiceMode] = useState(false);
+  
+  const audioRef = useRef<HTMLAudioElement>(null);
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
@@ -55,6 +57,35 @@ export default function Home() {
     }
   }, [finalTranscript]);
 
+  const playAudioAndListen = async (text: string, language: string) => {
+    try {
+      const { audio } = await getAiSpeechResponse(text, language);
+      const audioPlayer = audioRef.current;
+      if (audioPlayer) {
+        audioPlayer.src = audio;
+        await audioPlayer.play();
+        
+        const onAudioEnd = () => {
+          if (isVoiceMode) {
+            startListening();
+          }
+          audioPlayer.removeEventListener('ended', onAudioEnd);
+        };
+        audioPlayer.addEventListener('ended', onAudioEnd);
+      }
+    } catch (error) {
+      console.error("Failed to generate or play audio:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to generate audio. Continuing in text mode.",
+      });
+      if(isVoiceMode) {
+        startListening();
+      }
+    }
+  };
+
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
     if (!trimmedInput || isLoading) return;
@@ -73,6 +104,10 @@ export default function Home() {
         language: aiResponse.language,
       };
       setMessages((prev) => [...prev, assistantMessage]);
+      
+      if(isVoiceMode) {
+        await playAudioAndListen(aiResponse.answer, aiResponse.language || "en-US");
+      }
 
     } catch (error) {
       console.error("Failed to get AI response:", error);
@@ -103,10 +138,21 @@ export default function Home() {
     if (isListening) {
       stopListening();
     } else {
+      if (!isVoiceMode) {
+        setIsVoiceMode(true);
+      }
       startListening();
     }
   };
   
+  const toggleVoiceMode = () => {
+    const newVoiceMode = !isVoiceMode;
+    setIsVoiceMode(newVoiceMode);
+    if (!newVoiceMode && isListening) {
+      stopListening();
+    }
+  }
+
   if (!isMounted) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -118,6 +164,7 @@ export default function Home() {
   return (
      <div className="relative flex min-h-screen items-center justify-center bg-background p-4 overflow-hidden">
        <HealthcareDoodles />
+       <audio ref={audioRef} className="hidden" />
       <TooltipProvider delayDuration={0}>
         <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card/80 backdrop-blur-sm shadow-xl z-10">
           <header className="flex h-20 shrink-0 items-center justify-between border-b px-6">
@@ -136,6 +183,17 @@ export default function Home() {
                 </TooltipTrigger>
                 <TooltipContent>Clear history</TooltipContent>
               </Tooltip>
+              {isSpeechSupported && (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button type="button" size="icon" variant={isVoiceMode ? 'secondary' : 'ghost'} onClick={toggleVoiceMode} className="h-10 w-10 rounded-full">
+                        <Mic />
+                        <span className="sr-only">{isVoiceMode ? 'Disable voice mode' : 'Enable voice mode'}</span>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{isVoiceMode ? 'Disable voice mode' : 'Enable voice mode'}</TooltipContent>
+                  </Tooltip>
+              )}
             </div>
           </header>
 
