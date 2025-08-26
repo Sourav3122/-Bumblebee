@@ -205,7 +205,7 @@ export default function Home() {
                 ) : (
                   <div className="flex flex-col items-center justify-center pt-20 text-center">
                     <BumblebeeLogo className="mb-6 h-20 w-20" />
-                    <h2 className="text-3xl font-semibold text-foreground">Hello! I'm Bumblebee your AI medical assistant, How can I help you today?</h2>
+                    <h2 className="text-3xl font-semibold text-foreground">Greetings! I'm Bumblebee, your trusted AI health companion. How may I assist you today?</h2>
                     <div className="mt-4 max-w-md text-left">
                       <p className="font-medium text-foreground/80">I can help you with:</p>
                       <ul className="mt-2 list-disc list-inside space-y-1 text-muted-foreground">
