@@ -2,7 +2,7 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Bot, LoaderCircle, SendHorizontal, Trash2 } from "lucide-react";
+import { Bot, LoaderCircle, Mic, SendHorizontal, Trash2 } from "lucide-react";
 
 import { getAiTextResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
@@ -17,19 +17,29 @@ import type { Message } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { HealthcareDoodles } from "@/components/healthcare-doodles";
+import { useSpeech } from "@/hooks/use-speech";
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [isHandsFree, setIsHandsFree] = useState(false);
 
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  
+  const { isListening, transcript, startListening, stopListening, isSpeechSupported } = useSpeech('en-US');
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (transcript) {
+      setInput(transcript);
+    }
+  }, [transcript]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -81,6 +91,14 @@ export default function Home() {
       description: "Your chat history has been successfully cleared.",
     });
   };
+
+  const handleMicClick = () => {
+    if (isListening) {
+      stopListening();
+    } else {
+      startListening();
+    }
+  };
   
   if (!isMounted) {
     return (
@@ -125,7 +143,7 @@ export default function Home() {
                     <h2 className="text-3xl font-semibold text-foreground">Greetings! I'm Bumblebee, your trusted AI health companion. How may I assist you today?</h2>
                     <div className="mt-4 max-w-md text-left">
                       <p className="font-medium text-foreground/80">I can help you with:</p>
-                       <ul className="mt-2 list-disc list-inside space-y-1 text-muted-foreground">
+                       <ul className="mt-2 list-inside list-disc space-y-1 text-muted-foreground">
                         <li>Symptom Analysis</li>
                         <li>Appointment Booking</li>
                       </ul>
@@ -156,7 +174,7 @@ export default function Home() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask a health-related question..."
-                  className="min-h-[64px] resize-none rounded-xl border-2 border-input bg-background/80 p-4 pr-20 shadow-sm focus-visible:ring-primary/40"
+                  className="min-h-[64px] resize-none rounded-xl border-2 border-input bg-background/80 p-4 pr-32 shadow-sm focus-visible:ring-primary/40"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -165,6 +183,17 @@ export default function Home() {
                   }}
                 />
                 <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
+                   {isSpeechSupported && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button type="button" size="icon" variant={isListening ? 'destructive' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
+                          <Mic />
+                          <span className="sr-only">{isListening ? 'Stop listening' : 'Start listening'}</span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{isListening ? 'Stop listening' : 'Start listening'}</TooltipContent>
+                    </Tooltip>
+                  )}
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button type="submit" size="icon" disabled={!input.trim() || isLoading} className="h-10 w-10 rounded-full">
