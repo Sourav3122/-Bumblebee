@@ -10,7 +10,7 @@ import React, {
   useMemo,
 } from "react";
 
-type Theme = "light" | "dark" | "system";
+const THEMES = ["lavender-beige", "default", "rose-gold", "minty-fresh"];
 
 type ThemeProviderProps = {
   children: React.ReactNode;
@@ -24,10 +24,8 @@ type ThemeProviderProps = {
 type ThemeProviderState = {
   theme: string;
   setTheme: (theme: string) => void;
-  forcedTheme?: string;
   resolvedTheme?: string;
   themes: string[];
-  systemTheme?: "light" | "dark";
 };
 
 const ThemeContext = createContext<ThemeProviderState | undefined>(undefined);
@@ -46,48 +44,39 @@ export const useTheme = () => {
 
 export const ThemeProvider = ({
   children,
-  defaultTheme = "system",
+  defaultTheme = "lavender-beige",
   storageKey = "theme",
-  enableSystem = true,
   attribute = "class",
   disableTransitionOnChange = false,
 }: ThemeProviderProps) => {
   const [theme, setThemeState] = useState(() => getTheme(storageKey, defaultTheme));
   const [resolvedTheme, setResolvedTheme] = useState(() => getTheme(storageKey));
-  const themes = useMemo(() => ["light", "dark"], []);
 
   const applyTheme = useCallback((themeValue: string) => {
-    let newTheme = themeValue;
-    if (newTheme === "system" && enableSystem) {
-      const mediaQuery = window.matchMedia(MEDIA);
-      newTheme = mediaQuery.matches ? "dark" : "light";
-    }
-
     const d = document.documentElement;
+
     if (disableTransitionOnChange) {
       d.classList.add("no-transition");
     }
 
+    // Remove all theme classes
+    THEMES.forEach((t) => {
+      d.classList.remove(`theme-${t}`);
+    });
+
     if (attribute === "class") {
-      d.classList.remove(...themes.map(t => `theme-${t}`));
-      d.classList.add(`theme-${newTheme}`);
-      const isDark = newTheme.includes("dark"); // simple check
-      if (isDark) {
-        d.classList.add("dark");
-      } else {
-        d.classList.remove("dark");
-      }
+        d.classList.add(`theme-${themeValue}`);
     } else {
-      d.setAttribute(attribute, newTheme);
+      d.setAttribute(attribute, `theme-${themeValue}`);
     }
-    
+
     if (disableTransitionOnChange) {
       setTimeout(() => {
         d.classList.remove("no-transition");
       }, 0);
     }
-  }, [attribute, disableTransitionOnChange, enableSystem, themes]);
-  
+  }, [attribute, disableTransitionOnChange]);
+
   const setTheme = useCallback(
     (newTheme: string) => {
       try {
@@ -100,40 +89,30 @@ export const ThemeProvider = ({
     [storageKey]
   );
   
+  // Set initial theme
   useEffect(() => {
-    applyTheme(theme);
+    const storedTheme = getTheme(storageKey, defaultTheme);
+    if(storedTheme) {
+        setThemeState(storedTheme)
+    }
+  }, [defaultTheme, storageKey]);
+
+
+  useEffect(() => {
+    if(theme) {
+      applyTheme(theme);
+      setResolvedTheme(theme);
+    }
   }, [theme, applyTheme]);
-
-
-  const handleMediaQuery = useCallback(
-    (e: MediaQueryListEvent | MediaQueryList) => {
-      const newSystemTheme = e.matches ? "dark" : "light";
-      if (theme === "system" && enableSystem) {
-        applyTheme("system");
-        setResolvedTheme(newSystemTheme);
-      }
-    },
-    [theme, enableSystem, applyTheme]
-  );
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia(MEDIA);
-    mediaQuery.addEventListener("change", handleMediaQuery);
-    handleMediaQuery(mediaQuery);
-
-    return () => mediaQuery.removeEventListener("change", handleMediaQuery);
-  }, [handleMediaQuery]);
-
 
   const value = useMemo(
     () => ({
-      theme,
+      theme: theme || defaultTheme,
       setTheme,
       resolvedTheme: resolvedTheme,
-      themes: enableSystem ? [...themes, "system"] : themes,
-      systemTheme: (enableSystem ? resolvedTheme : undefined) as "light" | "dark" | undefined,
+      themes: THEMES,
     }),
-    [theme, setTheme, resolvedTheme, enableSystem, themes]
+    [theme, setTheme, resolvedTheme, defaultTheme]
   );
 
   return (

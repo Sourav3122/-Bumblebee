@@ -13,14 +13,14 @@ import { useTheme } from "@/hooks/use-theme";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function ThemeSwitcher() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, themes: availableThemes } = useTheme();
 
   const themes = [
     { name: "Lavender & Beige", value: "lavender-beige" },
     { name: "Default", value: "default" },
     { name: "Rose Gold", value: "rose-gold" },
     { name: "Minty Fresh", value: "minty-fresh" },
-  ];
+  ].filter(t => availableThemes.includes(t.value));
 
   return (
     <DropdownMenu>
