@@ -18,27 +18,26 @@ export function BumblebeeLogo(props: SVGProps<SVGSVGElement>) {
           animation: float 6s ease-in-out infinite;
         }
         .bumblebee-wing {
-          animation: flap 0.3s ease-in-out infinite alternate;
-          transform-origin: center;
+          animation: flap 0.4s ease-in-out infinite alternate;
+          transform-origin: 50% 50%;
         }
         @keyframes float {
           0% { transform: translateY(0); }
-          50% { transform: translateY(-2px); }
+          50% { transform: translateY(-1.5px); }
           100% { transform: translateY(0); }
         }
         @keyframes flap {
-          from { transform: scaleY(1); }
-          to { transform: scaleY(1.1) rotate(2deg); }
+          from { transform: scale(1) rotate(0deg); }
+          to { transform: scale(1.05) rotate(3deg); }
         }
       `}</style>
       <g className="bumblebee-body">
-        <path d="M12 10.5c-1.5 0-3 1-3.5 2.5-1 3.5 1 6.5 4.5 6.5s5.5-3 4.5-6.5C17 11.5 15.5 10.5 14 10.5" />
-        <path d="M12 10.5c0-4-3-6-6-6" />
-        <path d="M12 10.5c0-4 3-6 6-6" />
+        <path d="M12 17.5a4.5 4.5 0 0 0 4.5-4.5c0-2.5-2-4.5-4.5-4.5s-4.5 2-4.5 4.5a4.5 4.5 0 0 0 4.5 4.5z" />
+        <path d="M12 8.5V4" />
+        <path d="M12 20v-3.5" />
       </g>
       <g className="bumblebee-wing">
-        <path d="M6 9c0-3.5 2.5-6 6-6" />
-        <path d="M18 9c0-3.5-2.5-6-6-6" />
+        <path d="M5 8.5a7 7 0 0 1 14 0" />
       </g>
     </svg>
   );
