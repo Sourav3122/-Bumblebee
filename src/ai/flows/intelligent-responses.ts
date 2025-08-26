@@ -51,12 +51,19 @@ const intelligentResponseFlow = ai.defineFlow(
   },
   async input => {
     const textPromise = prompt(input);
-    const {output: textOutput} = await textPromise;
+
+    const audioPromise = textPromise.then(({ output: textOutput }) => {
+      if (!textOutput) {
+        throw new Error('No text output for audio generation');
+      }
+      return textToSpeech({ text: textOutput.answer, language: textOutput.language });
+    });
+
+    const [{ output: textOutput }, audioOutput] = await Promise.all([textPromise, audioPromise]);
+    
     if (!textOutput) {
       throw new Error('No text output');
     }
-    const audioPromise = textToSpeech({ text: textOutput.answer, language: textOutput.language });
-    const [_, audioOutput] = await Promise.all([textPromise, audioPromise]);
 
     return { ...textOutput, audio: audioOutput.audio };
   }
