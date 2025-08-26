@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { Inter, Poppins } from 'next/font/google';
+import { Manrope, Source_Sans_3 } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
-const poppins = Poppins({
+const sourceSans = Source_Sans_3({ subsets: ['latin'], variable: '--font-sans' });
+const manrope = Manrope({
   subsets: ['latin'],
   weight: ['600', '700'],
-  variable: '--font-poppins',
+  variable: '--font-manrope',
 });
 
 export const metadata: Metadata = {
@@ -27,11 +27,11 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className={cn('font-body antialiased theme-lavender-beige', inter.className, poppins.variable)}>
+      <body className={cn('font-body antialiased theme-lavender-beige', sourceSans.className, manrope.variable)}>
         {children}
         <Toaster />
       </body>

@@ -10,8 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['"Poppins"', 'sans-serif'],
+        body: ['"Source Sans 3"', 'sans-serif'],
+        headline: ['"Manrope"', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
