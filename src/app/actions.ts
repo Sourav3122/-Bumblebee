@@ -1,7 +1,6 @@
 "use server";
 
 import { intelligentResponse, type IntelligentResponseOutput } from "@/ai/flows/intelligent-responses";
-import { textToSpeech, type TextToSpeechOutput } from "@/ai/flows/text-to-speech";
 
 export async function getAiTextResponse(query: string): Promise<IntelligentResponseOutput> {
   if (!query) {
@@ -13,18 +12,5 @@ export async function getAiTextResponse(query: string): Promise<IntelligentRespo
   } catch (error) {
     console.error("Error getting AI response:", error);
     throw new Error("Failed to get a response from the AI assistant.");
-  }
-}
-
-export async function getAiSpeechResponse(text: string, language: string): Promise<TextToSpeechOutput | null> {
-  if (!text || !language) {
-    return null;
-  }
-  try {
-    const response = await textToSpeech({ text, language });
-    return response;
-  } catch (error) {
-    console.error("Error getting AI speech response:", error);
-    return null;
   }
 }

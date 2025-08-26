@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Bot, LoaderCircle, Mic, SendHorizontal, Trash2 } from "lucide-react";
 
-import { getAiTextResponse, getAiSpeechResponse } from "@/app/actions";
+import { getAiTextResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -24,11 +24,9 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [isVoiceMode, setIsVoiceMode] = useState(false);
 
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
   
   const { isListening, transcript, finalTranscript, startListening, stopListening, isSpeechSupported } = useSpeech('en-US');
   
@@ -57,41 +55,6 @@ export default function Home() {
     }
   }, [finalTranscript]);
 
-  const handleAudioEnded = () => {
-    if (isVoiceMode) {
-      startListening();
-    }
-  };
-
-  const playAudioAndListen = async (text: string, language: string) => {
-    try {
-      const speechResponse = await getAiSpeechResponse(text, language);
-      if (speechResponse?.audio && audioRef.current) {
-        audioRef.current.src = speechResponse.audio;
-        await audioRef.current.play();
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: 'Failed to generate audio. Continuing without voice.',
-        });
-        if (isVoiceMode) {
-          startListening();
-        }
-      }
-    } catch (error) {
-      console.error('Audio playback failed:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'An error occurred during audio playback.',
-      });
-      if (isVoiceMode) {
-        startListening();
-      }
-    }
-  };
-
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
     if (!trimmedInput || isLoading) return;
@@ -111,9 +74,6 @@ export default function Home() {
       };
       setMessages((prev) => [...prev, assistantMessage]);
 
-      if (isVoiceMode) {
-        await playAudioAndListen(aiResponse.answer, aiResponse.language);
-      }
     } catch (error) {
       console.error("Failed to get AI response:", error);
       toast({
@@ -140,24 +100,10 @@ export default function Home() {
   };
 
   const handleMicClick = () => {
-    if (isVoiceMode) {
-        setIsVoiceMode(false);
-        stopListening();
-         if (audioRef.current) {
-          audioRef.current.pause();
-          audioRef.current.currentTime = 0;
-        }
-        toast({
-            title: `Voice mode deactivated`,
-            description: 'Automatic listening and speaking is now off.',
-        });
+    if (isListening) {
+      stopListening();
     } else {
-        setIsVoiceMode(true);
-        startListening();
-        toast({
-            title: `Voice mode activated`,
-            description: 'The agent will listen and respond automatically.',
-        });
+      startListening();
     }
   };
   
@@ -172,7 +118,6 @@ export default function Home() {
   return (
      <div className="relative flex min-h-screen items-center justify-center bg-background p-4 overflow-hidden">
        <HealthcareDoodles />
-       <audio ref={audioRef} onEnded={handleAudioEnded} />
       <TooltipProvider delayDuration={0}>
         <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card/80 backdrop-blur-sm shadow-xl z-10">
           <header className="flex h-20 shrink-0 items-center justify-between border-b px-6">
@@ -248,12 +193,12 @@ export default function Home() {
                    {isSpeechSupported && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button type="button" size="icon" variant={isVoiceMode || isListening ? 'secondary' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
+                        <Button type="button" size="icon" variant={isListening ? 'secondary' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
                           <Mic />
-                          <span className="sr-only">{isVoiceMode ? 'Deactivate voice mode' : 'Activate voice mode'}</span>
+                          <span className="sr-only">{isListening ? 'Stop listening' : 'Start listening'}</span>
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>{isVoiceMode ? 'Deactivate voice mode' : 'Activate voice mode'}</TooltipContent>
+                      <TooltipContent>{isListening ? 'Stop listening' : 'Start listening'}</TooltipContent>
                     </Tooltip>
                   )}
                   <Tooltip>
