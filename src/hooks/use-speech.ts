@@ -81,7 +81,9 @@ export const useSpeech = (lang: string = 'en-US'): UseSpeechReturn => {
     return () => {
       recognition.removeEventListener('result', handleResult);
       recognition.removeEventListener('end', handleEnd);
-      recognition.abort();
+      if (recognition.readyState === 'listening') {
+        recognition.abort();
+      }
     };
   }, [stopListening]);
 

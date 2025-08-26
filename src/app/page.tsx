@@ -191,7 +191,7 @@ export default function Home() {
                    {isSpeechSupported && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button type="button" size="icon" variant={isListening ? 'destructive' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
+                        <Button type="button" size="icon" variant={isListening ? 'secondary' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
                           <Mic />
                           <span className="sr-only">{isListening ? 'Stop listening' : 'Start listening'}</span>
                         </Button>
