@@ -110,20 +110,29 @@ export default function Home() {
       }
       
       if (isHandsFreeMode) {
+        try {
           const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
           if (audioResponse.audio) {
             speak(audioResponse.audio);
           } else {
-            toast({
-              variant: "destructive",
-              title: "Audio Error",
-              description: "Failed to generate audio. Please try again.",
-            });
-            // If audio fails, still restart listening in hands-free mode
+            // If audio is null, but no error was thrown, it means TTS silently failed.
+            // We still want to restart listening in hands-free mode.
             if (isHandsFreeMode) {
               startListening();
             }
           }
+        } catch (error) {
+           console.error("Failed to get AI audio response:", error);
+           toast({
+             variant: "destructive",
+             title: "Audio Error",
+             description: "Failed to generate audio. Please try again.",
+           });
+           // If audio fails, still restart listening in hands-free mode
+           if (isHandsFreeMode) {
+             startListening();
+           }
+        }
       }
     } catch (error) {
       console.error("Failed to get AI response:", error);
@@ -216,7 +225,7 @@ export default function Home() {
                     <h2 className="text-3xl font-semibold text-foreground">Greetings! I'm Bumblebee, your trusted AI health companion. How may I assist you today?</h2>
                     <div className="mt-4 max-w-md text-left">
                       <p className="font-medium text-foreground/80">I can help you with:</p>
-                      <ul className="mt-2 list-disc list-inside space-y-1 text-muted-foreground">
+                       <ul className="mt-2 list-disc list-inside space-y-1 text-muted-foreground">
                         <li>Symptom Analysis</li>
                         <li>Appointment Booking</li>
                       </ul>

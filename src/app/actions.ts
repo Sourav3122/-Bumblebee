@@ -25,6 +25,6 @@ export async function getAiAudioResponse(text: string, language: string): Promis
         return response;
     } catch (error) {
         console.error("Error getting AI audio response:", error);
-        return { audio: null };
+        throw new Error("Failed to get an audio response from the AI assistant.");
     }
 }
