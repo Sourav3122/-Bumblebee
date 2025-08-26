@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bot, LoaderCircle, Mic, MicOff, SendHorizontal, Trash2 } from "lucide-react";
 
 import { getAiTextResponse, getAiAudioResponse } from "@/app/actions";
@@ -30,7 +30,6 @@ export default function Home() {
   const { toast } = useToast();
   const { isListening, transcript, startListening, stopListening, isSpeechSupported } = useSpeech(currentLang);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const prevTranscriptRef = useRef("");
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
@@ -52,129 +51,68 @@ export default function Home() {
     }
   }, [transcript, isListening]);
 
-  const speak = useCallback((audio: string, onEnd?: () => void) => {
+  const speak = (audio: string) => {
     if (audioRef.current && audio) {
       audioRef.current.src = audio;
-      audioRef.current.play().catch((e) => {
-         console.error("Error playing audio:", e);
-         toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Failed to play audio response.",
-         });
-         onEnd?.();
-      });
+      audioRef.current.play();
+    }
+  };
 
-      audioRef.current.onended = () => {
-        onEnd?.();
+  const handleSendMessage = async (messageContent: string) => {
+    const trimmedInput = messageContent.trim();
+    if (!trimmedInput || isLoading) return;
+
+    const newMessage: Message = { id: Date.now().toString(), role: "user", content: trimmedInput };
+    setMessages((prev) => [...prev, newMessage]);
+    setInput("");
+    setIsLoading(true);
+
+    try {
+      const aiResponse = await getAiTextResponse(trimmedInput);
+      const assistantMessage: Message = {
+        id: Date.now().toString(),
+        role: "assistant",
+        content: aiResponse.answer,
       };
-      audioRef.current.onerror = () => {
-        console.error("Audio playback error.");
-        toast({
-            variant: "destructive",
-            title: "Error",
-            description: "An error occurred during audio playback.",
-        });
-        onEnd?.();
+      setMessages((prev) => [...prev, assistantMessage]);
+      
+      if(aiResponse.language) {
+        setCurrentLang(aiResponse.language);
       }
-    } else {
-        onEnd?.();
-    }
-  }, [toast]);
-
-  const handleSendMessage = useCallback(
-    async (messageContent: string) => {
-      const trimmedInput = messageContent.trim();
-      if (!trimmedInput || isLoading) return;
-
-      const newMessage: Message = { id: Date.now().toString(), role: "user", content: trimmedInput };
-      setMessages((prev) => [...prev, newMessage]);
-      setInput("");
-      setIsLoading(true);
-
-      try {
-        const aiResponse = await getAiTextResponse(trimmedInput);
-        const assistantMessage: Message = {
-          id: Date.now().toString(),
-          role: "assistant",
-          content: aiResponse.answer,
-        };
-        setMessages((prev) => [...prev, assistantMessage]);
-        
-        if (aiResponse.language) {
-          setCurrentLang(aiResponse.language);
-        }
-
-        if (isHandsFreeMode) {
-          try {
-            const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
-            if (audioResponse?.audio) {
-              speak(audioResponse.audio, () => {
-                if (isHandsFreeMode) {
-                  startListening();
-                }
-              });
-            } else {
-              toast({
-                  variant: "destructive",
-                  title: "Audio Error",
-                  description: "Failed to generate audio for the response.",
-              });
-              if (isHandsFreeMode) {
-                startListening();
-              }
-            }
-          } catch (audioError) {
-             console.error("Failed to get AI audio response:", audioError);
-            toast({
-              variant: "destructive",
-              title: "Audio Error",
-              description: "Failed to generate audio. Please try again.",
-            });
-            if (isHandsFreeMode) {
-              startListening();
-            }
+      
+      if (isHandsFreeMode) {
+        try {
+          const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
+          if (audioResponse.audio) {
+            speak(audioResponse.audio);
           }
+        } catch (audioError) {
+          console.error("Failed to get AI audio response:", audioError);
+          toast({
+            variant: "destructive",
+            title: "Audio Error",
+            description: "Failed to generate audio. Please try again.",
+          });
         }
-      } catch (error) {
-        console.error("Failed to get AI response:", error);
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to get a response. Please try again.",
-        });
-         if (isHandsFreeMode) {
-          startListening();
-        }
-      } finally {
-        setIsLoading(false);
       }
-    },
-    [isLoading, isHandsFreeMode, speak, startListening, toast]
-  );
-  
-  useEffect(() => {
-    if (isHandsFreeMode && !isListening && transcript && transcript !== prevTranscriptRef.current) {
-        stopListening();
-        handleSendMessage(transcript);
+    } catch (error) {
+      console.error("Failed to get AI response:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to get a response. Please try again.",
+      });
+    } finally {
+      setIsLoading(false);
     }
-    prevTranscriptRef.current = transcript;
-  }, [isListening, transcript, isHandsFreeMode, handleSendMessage, stopListening]);
-
+  };
+  
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-     if (isHandsFreeMode) {
-      if (isListening) {
-        stopListening();
-        if(input.trim()) {
-            handleSendMessage(input);
-        } else {
-            startListening();
-        }
-      }
-    } else {
-      handleSendMessage(input);
+    if (isListening) {
+      stopListening();
     }
+    handleSendMessage(input);
   }
 
   const handleClearHistory = () => {
@@ -287,13 +225,12 @@ export default function Home() {
                       handleSubmit(e);
                     }
                   }}
-                  disabled={isHandsFreeMode && isListening}
                 />
                 <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button type="button" size="icon" onClick={toggleListening} className={cn('h-10 w-10 rounded-full', isHandsFreeMode ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground')}>
-                        {isHandsFreeMode ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                        {isListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                         <span className="sr-only">{isHandsFreeMode ? "Stop hands-free mode" : "Start hands-free mode"}</span>
                       </Button>
                     </TooltipTrigger>
