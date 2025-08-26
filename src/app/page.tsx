@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bot, LoaderCircle, Mic, MicOff, SendHorizontal, Trash2 } from "lucide-react";
 
-import { getAiResponse } from "@/app/actions";
+import { getAiTextResponse, getAiAudioResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -32,7 +32,6 @@ export default function Home() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const prevTranscriptRef = useRef("");
   const audioRef = useRef<HTMLAudioElement>(null);
-  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -45,7 +44,7 @@ export default function Home() {
         behavior: "smooth",
       });
     }
-  }, [messages, isLoading]);
+  }, [messages]);
 
   useEffect(() => {
     if (transcript) {
@@ -55,15 +54,12 @@ export default function Home() {
 
   const speak = useCallback((audio: string, onEnd?: () => void) => {
     if (audioRef.current) {
-      setIsAudioPlaying(true);
       audioRef.current.src = audio;
       audioRef.current.play();
       audioRef.current.onended = () => {
-        setIsAudioPlaying(false);
         onEnd?.();
       };
       audioRef.current.onerror = () => {
-        setIsAudioPlaying(false);
         onEnd?.();
         toast({
             variant: "destructive",
@@ -73,7 +69,6 @@ export default function Home() {
       }
     }
   }, [toast]);
-
 
   const handleSendMessage = useCallback(
     async (messageContent: string) => {
@@ -86,24 +81,41 @@ export default function Home() {
       setIsLoading(true);
 
       try {
-        const aiResponse = await getAiResponse(trimmedInput);
+        const aiResponse = await getAiTextResponse(trimmedInput);
         const assistantMessage: Message = {
           id: Date.now().toString(),
           role: "assistant",
           content: aiResponse.answer,
         };
         setMessages((prev) => [...prev, assistantMessage]);
-
+        
         if (aiResponse.language) {
           setCurrentLang(aiResponse.language);
         }
-        
-        if (isHandsFreeMode && aiResponse.audio) {
-          speak(aiResponse.audio, () => {
+
+        if (isHandsFreeMode) {
+          try {
+            const audioResponse = await getAiAudioResponse(aiResponse.answer, aiResponse.language);
+            if (audioResponse.audio) {
+              speak(audioResponse.audio, () => {
+                if (isHandsFreeMode) {
+                  startListening();
+                }
+              });
+            } else if (isHandsFreeMode) {
+              startListening();
+            }
+          } catch (audioError) {
+             console.error("Failed to get AI audio response:", audioError);
+            toast({
+              variant: "destructive",
+              title: "Audio Error",
+              description: "Failed to generate audio. Please try again.",
+            });
             if (isHandsFreeMode) {
               startListening();
             }
-          });
+          }
         }
       } catch (error) {
         console.error("Failed to get AI response:", error);
@@ -112,7 +124,7 @@ export default function Home() {
           title: "Error",
           description: "Failed to get a response. Please try again.",
         });
-        if (isHandsFreeMode) {
+         if (isHandsFreeMode) {
           startListening();
         }
       } finally {

@@ -10,7 +10,6 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { textToSpeech, TextToSpeechInput } from './text-to-speech';
 
 const IntelligentResponseInputSchema = z.object({
   query: z.string().describe('The health-related question asked by the user.'),
@@ -20,7 +19,6 @@ export type IntelligentResponseInput = z.infer<typeof IntelligentResponseInputSc
 const IntelligentResponseOutputSchema = z.object({
   answer: z.string().describe('The answer to the health-related question.'),
   language: z.string().describe('The BCP-47 language code of the answer (e.g., "en-US", "hi-IN", "es-ES", "fr-FR", "ht-HT").'),
-  audio: z.string().optional().describe("The base64-encoded audio data URI in WAV format."),
 });
 export type IntelligentResponseOutput = z.infer<typeof IntelligentResponseOutputSchema>;
 
@@ -50,21 +48,12 @@ const intelligentResponseFlow = ai.defineFlow(
     outputSchema: IntelligentResponseOutputSchema,
   },
   async input => {
-    const textPromise = prompt(input);
-
-    const audioPromise = textPromise.then(({ output: textOutput }) => {
-      if (!textOutput) {
-        throw new Error('No text output for audio generation');
-      }
-      return textToSpeech({ text: textOutput.answer, language: textOutput.language });
-    });
-
-    const [{ output: textOutput }, audioOutput] = await Promise.all([textPromise, audioPromise]);
+    const { output } = await prompt(input);
     
-    if (!textOutput) {
+    if (!output) {
       throw new Error('No text output');
     }
 
-    return { ...textOutput, audio: audioOutput.audio };
+    return output;
   }
 );
