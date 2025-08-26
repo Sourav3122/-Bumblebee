@@ -24,6 +24,7 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [isHandsFreeMode, setIsHandsFreeMode] = useState(false);
 
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -54,6 +55,14 @@ export default function Home() {
       handleSendMessage(finalTranscript);
     }
   }, [finalTranscript]);
+  
+  useEffect(() => {
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage?.role === 'assistant' && isHandsFreeMode && !isLoading) {
+      startListening();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, isHandsFreeMode, isLoading]);
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
@@ -104,6 +113,20 @@ export default function Home() {
       startListening();
     }
   };
+
+  const toggleHandsFreeMode = () => {
+    setIsHandsFreeMode(prev => {
+      const newMode = !prev;
+      if (!newMode && isListening) {
+        stopListening();
+      }
+      toast({
+        title: `Hands-free mode ${newMode ? 'activated' : 'deactivated'}`,
+        description: newMode ? 'The agent will listen automatically after responding.' : 'Automatic listening is now off.',
+      });
+      return newMode;
+    });
+  };
   
   if (!isMounted) {
     return (
@@ -124,6 +147,17 @@ export default function Home() {
               <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">Bumblebee</h1>
             </div>
             <div className="flex items-center gap-1">
+              {isSpeechSupported && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant={isHandsFreeMode ? 'secondary' : 'ghost'} size="icon" onClick={toggleHandsFreeMode}>
+                      <Mic />
+                      <span className="sr-only">Toggle hands-free mode</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Toggle hands-free mode</TooltipContent>
+                </Tooltip>
+              )}
               <ThemeSwitcher />
               <Tooltip>
                 <TooltipTrigger asChild>
