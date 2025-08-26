@@ -8,32 +8,22 @@ export function BumblebeeLogo(props: SVGProps<SVGSVGElement>) {
       fill="currentColor"
       {...props}
     >
-      <title>Bumblebee Logo</title>
+      <title>Healthcare Logo</title>
       <style>{`
-        .bumblebee-logo-body {
-          animation: float 6s ease-in-out infinite;
+        .health-logo-pulse {
+          animation: pulse 2s ease-in-out infinite;
+          transform-origin: center;
         }
-        .bumblebee-logo-wing {
-          transform-origin: 50% 50%;
-          animation: flap 0.2s ease-in-out infinite alternate;
-        }
-        @keyframes float {
-          0% { transform: translate(0, 0); }
-          50% { transform: translate(0, -2px); }
-          100% { transform: translate(0, 0); }
-        }
-        @keyframes flap {
-          from { transform: scale(1) rotate(0deg); }
-          to { transform: scale(1.05) rotate(2deg); }
+        @keyframes pulse {
+          0% { transform: scale(1); }
+          50% { transform: scale(1.05); }
+          100% { transform: scale(1); }
         }
       `}</style>
-      <g className="bumblebee-logo-body">
-        <g className="bumblebee-logo-wing" fill="hsl(var(--primary))">
-          <path d="M12 2L6 8v8l6 6 6-6V8l-6-6zM8 15.168V8.832L12 4.664l4 4.168v6.336L12 19.336l-4-4.168z" />
-        </g>
+      <g className="health-logo-pulse">
         <path
-          fill="hsl(var(--foreground))"
-          d="M12 13.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm-3-2a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm6 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"
+          fill="hsl(var(--primary))"
+          d="M13 4v5h5v2h-5v5h-2v-5H6v-2h5V4h2z"
         />
       </g>
     </svg>
