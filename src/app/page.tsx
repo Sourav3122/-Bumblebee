@@ -103,14 +103,14 @@ export default function Home() {
                 }
               });
             } else {
-              if (isHandsFreeMode) {
-                startListening();
-              }
               toast({
                   variant: "destructive",
                   title: "Audio Error",
                   description: "Failed to generate audio for the response.",
               });
+              if (isHandsFreeMode) {
+                startListening();
+              }
             }
           } catch (audioError) {
              console.error("Failed to get AI audio response:", audioError);
