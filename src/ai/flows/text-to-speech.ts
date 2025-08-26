@@ -47,9 +47,6 @@ const textToSpeechFlow = ai.defineFlow(
           },
         },
         prompt: text,
-        custom: {
-          languageCode: language,
-        }
       });
       if (!media?.url) {
         console.error('TTS service did not return media URL.');
