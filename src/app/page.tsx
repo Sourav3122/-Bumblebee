@@ -24,7 +24,7 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [isHandsFreeMode, setIsHandsFreeMode] = useState(false);
+  const [isVoiceMode, setIsVoiceMode] = useState(false);
 
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -58,7 +58,7 @@ export default function Home() {
   }, [finalTranscript]);
 
   const handleAudioEnded = () => {
-    if (isHandsFreeMode) {
+    if (isVoiceMode) {
       startListening();
     }
   };
@@ -69,15 +69,13 @@ export default function Home() {
       if (speechResponse?.audio && audioRef.current) {
         audioRef.current.src = speechResponse.audio;
         await audioRef.current.play();
-        // The `handleAudioEnded` function will be called by the `onEnded` event of the audio element
       } else {
-        // If audio fails, immediately start listening again in hands-free mode
         toast({
           variant: 'destructive',
           title: 'Error',
           description: 'Failed to generate audio. Continuing without voice.',
         });
-        if (isHandsFreeMode) {
+        if (isVoiceMode) {
           startListening();
         }
       }
@@ -88,7 +86,7 @@ export default function Home() {
         title: 'Error',
         description: 'An error occurred during audio playback.',
       });
-      if (isHandsFreeMode) {
+      if (isVoiceMode) {
         startListening();
       }
     }
@@ -113,7 +111,7 @@ export default function Home() {
       };
       setMessages((prev) => [...prev, assistantMessage]);
 
-      if (isHandsFreeMode) {
+      if (isVoiceMode) {
         await playAudioAndListen(aiResponse.answer, aiResponse.language);
       }
     } catch (error) {
@@ -142,29 +140,25 @@ export default function Home() {
   };
 
   const handleMicClick = () => {
-    if (isListening) {
-      stopListening();
-    } else {
-      startListening();
-    }
-  };
-
-  const toggleHandsFreeMode = () => {
-    setIsHandsFreeMode(prev => {
-      const newMode = !prev;
-      if (!newMode) {
-        if (isListening) stopListening();
-        if (audioRef.current) {
+    if (isVoiceMode) {
+        setIsVoiceMode(false);
+        stopListening();
+         if (audioRef.current) {
           audioRef.current.pause();
           audioRef.current.currentTime = 0;
         }
-      }
-      toast({
-        title: `Hands-free mode ${newMode ? 'activated' : 'deactivated'}`,
-        description: newMode ? 'The agent will listen and respond automatically.' : 'Automatic listening and speaking is now off.',
-      });
-      return newMode;
-    });
+        toast({
+            title: `Voice mode deactivated`,
+            description: 'Automatic listening and speaking is now off.',
+        });
+    } else {
+        setIsVoiceMode(true);
+        startListening();
+        toast({
+            title: `Voice mode activated`,
+            description: 'The agent will listen and respond automatically.',
+        });
+    }
   };
   
   if (!isMounted) {
@@ -187,17 +181,6 @@ export default function Home() {
               <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">Bumblebee</h1>
             </div>
             <div className="flex items-center gap-1">
-              {isSpeechSupported && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant={isHandsFreeMode ? 'secondary' : 'ghost'} size="icon" onClick={toggleHandsFreeMode}>
-                      <Mic />
-                      <span className="sr-only">Toggle hands-free mode</span>
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Toggle hands-free mode</TooltipContent>
-                </Tooltip>
-              )}
               <ThemeSwitcher />
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -265,12 +248,12 @@ export default function Home() {
                    {isSpeechSupported && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button type="button" size="icon" variant={isListening ? 'secondary' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
+                        <Button type="button" size="icon" variant={isVoiceMode || isListening ? 'secondary' : 'ghost'} onClick={handleMicClick} className="h-10 w-10 rounded-full">
                           <Mic />
-                          <span className="sr-only">{isListening ? 'Stop listening' : 'Start listening'}</span>
+                          <span className="sr-only">{isVoiceMode ? 'Deactivate voice mode' : 'Activate voice mode'}</span>
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>{isListening ? 'Stop listening' : 'Start listening'}</TooltipContent>
+                      <TooltipContent>{isVoiceMode ? 'Deactivate voice mode' : 'Activate voice mode'}</TooltipContent>
                     </Tooltip>
                   )}
                   <Tooltip>
