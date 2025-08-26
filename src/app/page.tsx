@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Message } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { HealthcareDoodles } from "@/components/healthcare-doodles";
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -172,10 +173,11 @@ export default function Home() {
   }
 
   return (
-     <div className="flex min-h-screen items-center justify-center bg-background p-4">
+     <div className="relative flex min-h-screen items-center justify-center bg-background p-4 overflow-hidden">
+       <HealthcareDoodles />
        <audio ref={audioRef} className="hidden" />
       <TooltipProvider delayDuration={0}>
-        <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card shadow-xl">
+        <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card/80 backdrop-blur-sm shadow-xl z-10">
           <header className="flex h-20 shrink-0 items-center justify-between border-b px-6">
             <div className="flex items-center gap-3">
               <BumblebeeLogo className="h-8 w-8" />
@@ -224,14 +226,14 @@ export default function Home() {
             </ScrollArea>
           </main>
 
-          <footer className="border-t bg-card">
+          <footer className="border-t bg-card/80">
             <div className="p-4 md:p-6">
               <form onSubmit={handleSubmit} className="relative">
                 <Textarea
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask a health-related question..."
-                  className="min-h-[64px] resize-none rounded-xl border-2 border-input bg-background p-4 pr-32 shadow-sm focus-visible:ring-primary/40"
+                  className="min-h-[64px] resize-none rounded-xl border-2 border-input bg-background/80 p-4 pr-32 shadow-sm focus-visible:ring-primary/40"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
