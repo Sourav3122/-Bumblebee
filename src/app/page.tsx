@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Bot, LoaderCircle, Mic, SendHorizontal, Trash2 } from "lucide-react";
 
-import { getAiTextResponse } from "@/app/actions";
+import { getAiTextResponse, getAiSpeechResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -28,6 +28,7 @@ export default function Home() {
 
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   
   const { isListening, transcript, finalTranscript, startListening, stopListening, isSpeechSupported } = useSpeech('en-US');
   
@@ -56,13 +57,21 @@ export default function Home() {
     }
   }, [finalTranscript]);
   
-  useEffect(() => {
-    const lastMessage = messages[messages.length - 1];
-    if (lastMessage?.role === 'assistant' && isHandsFreeMode && !isLoading) {
+  const handleAudioEnded = () => {
+    if (isHandsFreeMode) {
       startListening();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages, isHandsFreeMode, isLoading]);
+  };
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.addEventListener('ended', handleAudioEnded);
+      return () => {
+        audio.removeEventListener('ended', handleAudioEnded);
+      };
+    }
+  }, [isHandsFreeMode]);
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
@@ -79,8 +88,26 @@ export default function Home() {
         id: Date.now().toString(),
         role: "assistant",
         content: aiResponse.answer,
+        language: aiResponse.language,
       };
       setMessages((prev) => [...prev, assistantMessage]);
+
+      if (isHandsFreeMode) {
+        const speechResponse = await getAiSpeechResponse(aiResponse.answer, aiResponse.language);
+        if (speechResponse?.audio && audioRef.current) {
+          audioRef.current.src = speechResponse.audio;
+          audioRef.current.play().catch(e => console.error("Audio playback failed:", e));
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Failed to generate audio. Continuing without voice.",
+          });
+           if (isHandsFreeMode) {
+            startListening();
+          }
+        }
+      }
     } catch (error) {
       console.error("Failed to get AI response:", error);
       toast({
@@ -120,9 +147,13 @@ export default function Home() {
       if (!newMode && isListening) {
         stopListening();
       }
+      if (audioRef.current && !newMode) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
       toast({
         title: `Hands-free mode ${newMode ? 'activated' : 'deactivated'}`,
-        description: newMode ? 'The agent will listen automatically after responding.' : 'Automatic listening is now off.',
+        description: newMode ? 'The agent will listen and respond automatically.' : 'Automatic listening and speaking is now off.',
       });
       return newMode;
     });
@@ -139,6 +170,7 @@ export default function Home() {
   return (
      <div className="relative flex min-h-screen items-center justify-center bg-background p-4 overflow-hidden">
        <HealthcareDoodles />
+       <audio ref={audioRef} onEnded={handleAudioEnded} />
       <TooltipProvider delayDuration={0}>
         <div className="flex h-[95vh] w-full max-w-3xl flex-col rounded-2xl border bg-card/80 backdrop-blur-sm shadow-xl z-10">
           <header className="flex h-20 shrink-0 items-center justify-between border-b px-6">
