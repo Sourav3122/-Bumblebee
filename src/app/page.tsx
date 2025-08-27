@@ -58,48 +58,73 @@ export default function Home() {
     }
   }, [finalTranscript]);
 
-  const playAudioAndListen = async (text: string, language: string) => {
-    try {
-      const { audio } = await getAiSpeechResponse(text, language);
-      const audioPlayer = audioRef.current;
-      if (audioPlayer) {
-        audioPlayer.src = audio;
-        
-        const playPromise = audioPlayer.play();
-        if (playPromise !== undefined) {
-          playPromise.then(() => {
-            const onAudioEnd = () => {
-              if (isVoiceMode) {
-                startListening();
-              }
-              audioPlayer.removeEventListener('ended', onAudioEnd);
-            };
-            audioPlayer.addEventListener('ended', onAudioEnd);
-          }).catch(error => {
-             console.error("Audio playback failed:", error);
-             if(isVoiceMode) {
-                startListening();
-             }
-          });
+  const playAudioAndListen = (text: string, language: string) => {
+    return new Promise<void>(async (resolve, reject) => {
+      try {
+        const { audio } = await getAiSpeechResponse(text, language);
+        const audioPlayer = audioRef.current;
+
+        if (audioPlayer) {
+          audioPlayer.src = audio;
+          const onEnded = () => {
+            if (isVoiceMode) {
+              startListening();
+            }
+            audioPlayer.removeEventListener('ended', onEnded);
+            audioPlayer.removeEventListener('error', onError);
+            resolve();
+          };
+          const onError = (e: Event) => {
+            console.error("Audio playback error:", e);
+            if (isVoiceMode) {
+              startListening(); 
+            }
+            audioPlayer.removeEventListener('ended', onEnded);
+            audioPlayer.removeEventListener('error', onError);
+            reject(new Error("Audio playback failed"));
+          };
+
+          audioPlayer.addEventListener('ended', onEnded);
+          audioPlayer.addEventListener('error', onError);
+          
+          audioPlayer.load(); // Required on some browsers to load the new source
+          const playPromise = audioPlayer.play();
+
+          if (playPromise !== undefined) {
+             playPromise.catch(error => {
+                console.error("Audio playback failed:", error);
+                // Fallback to listening if play is rejected
+                onError(new Event('Playback rejection'));
+            });
+          }
+        } else {
+            reject(new Error("Audio element not found"));
         }
+      } catch (error: any) {
+        console.error("Failed to generate audio:", error.message);
+        toast({
+          variant: "destructive",
+          title: "Audio Error",
+          description: "Failed to generate audio. Continuing in text mode.",
+        });
+        if (isVoiceMode) {
+          startListening();
+        }
+        reject(error);
       }
-    } catch (error: any) {
-      console.error("Failed to generate or play audio:", error.message);
-      toast({
-        variant: "destructive",
-        title: "Audio Error",
-        description: "Failed to generate audio. Continuing in text mode.",
-      });
-      // Graceful fallback to listening
-      if(isVoiceMode) {
-        startListening();
-      }
-    }
+    });
   };
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
     if (!trimmedInput || isLoading) return;
+
+    // For mobile browsers, we need to "play" a sound on user interaction.
+    // This allows us to play the real audio later.
+    if (isVoiceMode && audioRef.current) {
+        audioRef.current.play().catch(() => {});
+        audioRef.current.pause();
+    }
 
     const newMessage: Message = { id: Date.now().toString(), role: "user", content: trimmedInput };
     setMessages((prev) => [...prev, newMessage]);
@@ -150,10 +175,8 @@ export default function Home() {
     setIsVoiceMode(newVoiceMode);
 
     if (newVoiceMode) {
-      // If turning voice mode on, start listening immediately
       startListening();
     } else if (isListening) {
-      // If turning voice mode off while listening, stop
       stopListening();
     }
   };
