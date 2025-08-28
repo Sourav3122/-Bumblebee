@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   BarChart,
   Bar,
@@ -37,7 +37,6 @@ import {
   LoaderCircle
 } from "lucide-react";
 import { BumblebeeLogo } from "@/components/icons";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -49,30 +48,60 @@ const trainingData = {
     "Schedule a follow-up appointment.",
     "Take this medication twice a day.",
     "How are you feeling today?",
+    "What are your symptoms?",
+    "Do you have any allergies?",
+    "We need to run some tests.",
+    "Please lie down on the examination table.",
+    "Your blood pressure is normal.",
+    "Follow up with me in a week.",
   ],
   Hindi: [
     "बुखार और खांसी की जाँच करें।",
     "फॉलो-अप अपॉइंटमेंट शेड्यूल करें।",
     "यह दवा दिन में दो बार लें।",
     "आज आप कैसा महसूस कर रहे हैं?",
+    "आपके लक्षण क्या हैं?",
+    "क्या आपको कोई एलर्जी है?",
+    "हमें कुछ परीक्षण करने की आवश्यकता है।",
+    "कृपया परीक्षण मेज पर लेट जाएं।",
+    "आपका रक्तचाप सामान्य है।",
+    "एक सप्ताह में मेरे साथ फॉलो-अप करें।",
   ],
   Spanish: [
     "Verifique si tiene fiebre y tos.",
     "Programe una cita de seguimiento.",
     "Tome este medicamento dos veces al día.",
     "¿Cómo se siente hoy?",
+    "¿Cuáles son sus síntomas?",
+    "¿Tiene alguna alergia?",
+    "Necesitamos hacer algunas pruebas.",
+    "Por favor, acuéstese en la camilla de examen.",
+    "Su presión arterial es normal.",
+    "Haga un seguimiento conmigo en una semana.",
   ],
   French: [
     "Vérifiez la fièvre et la toux.",
     "Planifiez un rendez-vous de suivi.",
     "Prenez ce médicament deux fois par jour.",
     "Comment vous sentez-vous aujourd'hui?",
+    "Quels sont vos symptômes?",
+    "Avez-vous des allergies?",
+    "Nous devons faire quelques tests.",
+    "Veuillez vous allonger sur la table d'examen.",
+    "Votre tension artérielle est normale.",
+    "Faites un suivi avec moi dans une semaine.",
   ],
   "Haitian Creole": [
     "Tcheke pou lafyèv ak tous.",
     "Pwograme yon randevou swivi.",
     "Pran medikaman sa a de fwa pa jou.",
     "Kijan ou santi ou jodi a?",
+    "Ki sentòm ou yo?",
+    "Èske ou gen nenpòt alèji?",
+    "Nou bezwen fè kèk tès.",
+    "Tanpri, kouche sou tab egzamen an.",
+    "Tansyon ou nòmal.",
+    "Swiv avè m nan yon semèn.",
   ],
 };
 
@@ -90,6 +119,8 @@ export default function AdminDashboardPage() {
   const [selectedLanguage, setSelectedLanguage] = useState<Language>("English");
   const [recordings, setRecordings] = useState<Record<string, Record<string, boolean>>>({});
   const [isRecording, setIsRecording] = useState<string | null>(null);
+  const [isFreeRecording, setIsFreeRecording] = useState(false);
+  const [freeRecordingTime, setFreeRecordingTime] = useState(0);
   const { toast } = useToast();
 
   const handleRecord = (phrase: string) => {
@@ -114,11 +145,48 @@ export default function AdminDashboardPage() {
       });
     }, 3000);
   };
+  
+   useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isFreeRecording && freeRecordingTime < 45) {
+      timer = setTimeout(() => setFreeRecordingTime(prev => prev + 1), 1000);
+    } else if (isFreeRecording && freeRecordingTime >= 45) {
+      setIsFreeRecording(false);
+      setFreeRecordingTime(0);
+      toast({
+        title: "Free Training Recording Saved",
+        description: "Your 45-second recording has been automatically saved.",
+      });
+    }
+    return () => clearTimeout(timer);
+  }, [isFreeRecording, freeRecordingTime, toast]);
+
+  const handleFreeRecord = () => {
+    if (isFreeRecording) {
+      // Stop recording manually
+      setIsFreeRecording(false);
+      setFreeRecordingTime(0);
+      toast({
+        title: "Recording Stopped",
+        description: "Your free training recording has been saved.",
+      });
+    } else {
+      // Start recording
+      setIsFreeRecording(true);
+      toast({
+        title: "Free Training Started",
+        description: "Recording for 45 seconds... Speak freely.",
+      });
+    }
+  };
+
 
   const completedPhrases = Object.keys(recordings[selectedLanguage] || {}).length;
   const totalPhrases = trainingData[selectedLanguage].length;
   const completionPercentage = totalPhrases > 0 ? (completedPhrases / totalPhrases) * 100 : 0;
   const overallAccuracy = analyticsData.reduce((acc, lang) => acc + lang.accuracy, 0) / analyticsData.length;
+  
+  const recordingProgress = isFreeRecording ? (freeRecordingTime / 45) * 100 : 0;
 
   return (
     <div className="flex min-h-screen bg-secondary/40">
@@ -250,7 +318,7 @@ export default function AdminDashboardPage() {
                                 size="sm"
                                 variant={recordings[selectedLanguage]?.[phrase] ? "secondary" : "default"}
                                 onClick={() => handleRecord(phrase)}
-                                disabled={!!isRecording}
+                                disabled={!!isRecording || isFreeRecording}
                             >
                                 {isRecording === phrase ? (
                                     <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
@@ -265,12 +333,51 @@ export default function AdminDashboardPage() {
                     </div>
                      <div>
                         <h4 className="font-semibold">Free Training Mode</h4>
-                         <div className="mt-2 space-y-2">
-                            <Textarea placeholder="Speak freely and then click save..." />
-                            <Button disabled>
-                                <Mic className="mr-2 h-4 w-4" />
-                                Save Recording
-                            </Button>
+                         <div className="mt-2 flex flex-col items-center justify-center space-y-4 rounded-lg border-2 border-dashed border-muted-foreground/30 p-8 text-center">
+                            <p className="text-sm text-muted-foreground">
+                                {isFreeRecording
+                                ? `Speak freely... ${45 - freeRecordingTime}s remaining`
+                                : "Click the mic to start a 45-second free recording session."}
+                            </p>
+                            <div className="relative">
+                                <Button 
+                                    size="icon" 
+                                    className="h-20 w-20 rounded-full"
+                                    onClick={handleFreeRecord}
+                                    disabled={!!isRecording}
+                                >
+                                    {isFreeRecording ? (
+                                        <LoaderCircle className="h-8 w-8 animate-spin" />
+                                    ) : (
+                                        <Mic className="h-8 w-8" />
+                                    )}
+                                </Button>
+                                {isFreeRecording && (
+                                     <svg className="absolute inset-0 h-full w-full" viewBox="0 0 36 36">
+                                        <circle
+                                            className="text-primary/20"
+                                            strokeWidth="4"
+                                            stroke="currentColor"
+                                            fill="transparent"
+                                            r="16"
+                                            cx="18"
+                                            cy="18"
+                                        />
+                                        <circle
+                                            className="text-primary"
+                                            strokeWidth="4"
+                                            strokeDasharray={`${recordingProgress}, 100`}
+                                            strokeLinecap="round"
+                                            stroke="currentColor"
+                                            fill="transparent"
+                                            r="16"
+                                            cx="18"
+                                            cy="18"
+                                            transform="rotate(-90 18 18)"
+                                        />
+                                    </svg>
+                                )}
+                            </div>
                          </div>
                     </div>
                   </CardContent>
