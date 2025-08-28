@@ -38,6 +38,7 @@ import {
   LoaderCircle,
   Save,
   ArrowLeft,
+  Download,
 } from "lucide-react";
 import { BumblebeeLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
@@ -182,6 +183,34 @@ export default function AdminDashboardPage() {
         description: "Your free training recording has been saved.",
     });
   };
+  
+  const handleDownloadData = () => {
+    const dataToDownload = [];
+    const headers = ["Language", "Phrase", "Recorded"];
+    dataToDownload.push(headers);
+
+    for (const lang in trainingData) {
+      const language = lang as Language;
+      trainingData[language].forEach(phrase => {
+        const isRecorded = recordings[language]?.[phrase] ? "Yes" : "No";
+        dataToDownload.push([language, `"${phrase.replace(/"/g, '""')}"`, isRecorded]);
+      });
+    }
+
+    const csvContent = "data:text/csv;charset=utf-8," + dataToDownload.map(e => e.join(",")).join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "bumblebee_training_data.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "Download Started",
+      description: "Your training data is being downloaded.",
+    });
+  };
 
 
   const completedPhrases = Object.keys(recordings[selectedLanguage] || {}).length;
@@ -205,6 +234,10 @@ export default function AdminDashboardPage() {
             <Button variant="secondary" className="justify-start">
               <BarChart2 className="mr-2 h-4 w-4" />
               Dashboard
+            </Button>
+             <Button variant="ghost" className="justify-start" onClick={handleDownloadData}>
+              <Download className="mr-2 h-4 w-4" />
+              Download Data
             </Button>
           </nav>
         </div>
@@ -417,5 +450,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-    
