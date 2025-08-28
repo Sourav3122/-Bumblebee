@@ -2,7 +2,8 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Bot, LoaderCircle, Mic, SendHorizontal, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Bot, LoaderCircle, Mic, SendHorizontal, Shield, Trash2 } from "lucide-react";
 
 import { getAiTextResponse, getAiSpeechResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
@@ -101,7 +102,7 @@ export default function Home() {
             reject(new Error("Audio element not found"));
         }
       } catch (error: any) {
-        console.error("Failed to generate audio:", error.message);
+        console.error("Failed to generate or play audio:", error.message);
         toast({
           variant: "destructive",
           title: "Audio Error",
@@ -201,6 +202,17 @@ export default function Home() {
               <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">Bumblebee</h1>
             </div>
             <div className="flex items-center gap-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link href="/admin">
+                    <Button variant="ghost" size="icon">
+                      <Shield />
+                      <span className="sr-only">Admin</span>
+                    </Button>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent>Admin</TooltipContent>
+              </Tooltip>
               <ThemeSwitcher />
               <Tooltip>
                 <TooltipTrigger asChild>
