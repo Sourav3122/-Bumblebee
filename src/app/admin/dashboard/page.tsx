@@ -187,17 +187,18 @@ export default function AdminDashboardPage() {
   const handleDownloadData = () => {
     const dataToDownload = [];
     const headers = ["Language", "Phrase", "Recorded"];
-    dataToDownload.push(headers);
+    dataToDownload.push(headers.join(","));
 
     for (const lang in trainingData) {
       const language = lang as Language;
       trainingData[language].forEach(phrase => {
         const isRecorded = recordings[language]?.[phrase] ? "Yes" : "No";
-        dataToDownload.push([language, `"${phrase.replace(/"/g, '""')}"`, isRecorded]);
+        const escapedPhrase = `"${phrase.replace(/"/g, '""')}"`;
+        dataToDownload.push([language, escapedPhrase, isRecorded].join(","));
       });
     }
 
-    const csvContent = "data:text/csv;charset=utf-8," + dataToDownload.map(e => e.join(",")).join("\n");
+    const csvContent = "data:text/csv;charset=utf-8," + dataToDownload.join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
