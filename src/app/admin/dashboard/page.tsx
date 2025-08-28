@@ -36,7 +36,8 @@ import {
   User,
   LogOut,
   LoaderCircle,
-  Save
+  Save,
+  ArrowLeft,
 } from "lucide-react";
 import { BumblebeeLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
@@ -219,8 +220,8 @@ export default function AdminDashboardPage() {
           </Card>
           <Button variant="ghost" className="justify-start" asChild>
             <Link href="/">
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Agent
             </Link>
           </Button>
         </div>
@@ -417,5 +418,4 @@ export default function AdminDashboardPage() {
   );
 }
 
-    
     
