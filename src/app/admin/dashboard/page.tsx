@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import {
-  Mic,
+  AudioLines,
   Languages,
   CheckCircle,
   BarChart2,
@@ -360,7 +360,7 @@ export default function AdminDashboardPage() {
                                 {isRecording === phrase ? (
                                     <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
                                 ) : (
-                                     <Mic className={cn("mr-2 h-4 w-4", recordings[selectedLanguage]?.[phrase] && "text-green-500")} />
+                                     <AudioLines className={cn("mr-2 h-4 w-4", recordings[selectedLanguage]?.[phrase] && "text-green-500")} />
                                 )}
                                {recordings[selectedLanguage]?.[phrase] ? 'Recorded' : 'Record'}
                             </Button>
@@ -386,7 +386,7 @@ export default function AdminDashboardPage() {
                                     {isFreeRecording ? (
                                         <LoaderCircle className="h-8 w-8 animate-spin" />
                                     ) : (
-                                        <Mic className="h-8 w-8" />
+                                        <AudioLines className="h-8 w-8" />
                                     )}
                                 </Button>
                                 {isFreeRecording && (

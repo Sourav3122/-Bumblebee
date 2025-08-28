@@ -1,9 +1,10 @@
+
 "use client";
 
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bot, Fingerprint, LoaderCircle, Mic, SendHorizontal, Trash2 } from "lucide-react";
+import { Bot, Fingerprint, LoaderCircle, AudioLines, SendHorizontal, Trash2 } from "lucide-react";
 
 import { getAiTextResponse, getAiSpeechResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
@@ -287,7 +288,7 @@ export default function Home() {
                           onClick={handleMicClick} 
                           className="h-10 w-10 rounded-full"
                           >
-                          <Mic />
+                          <AudioLines />
                           <span className="sr-only">{isVoiceMode ? 'Deactivate voice mode' : 'Activate voice mode'}</span>
                         </Button>
                       </TooltipTrigger>
