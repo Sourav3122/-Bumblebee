@@ -3,7 +3,7 @@
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bot, LoaderCircle, Mic, SendHorizontal, Shield, Trash2 } from "lucide-react";
+import { Bot, LayoutDashboard, LoaderCircle, Mic, SendHorizontal, Trash2 } from "lucide-react";
 
 import { getAiTextResponse, getAiSpeechResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
@@ -206,7 +206,7 @@ export default function Home() {
                 <TooltipTrigger asChild>
                   <Link href="/admin">
                     <Button variant="ghost" size="icon">
-                      <Shield />
+                      <LayoutDashboard />
                       <span className="sr-only">Admin</span>
                     </Button>
                   </Link>
