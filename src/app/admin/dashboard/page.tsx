@@ -42,6 +42,7 @@ import { BumblebeeLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 
 
 const trainingData = {
@@ -116,10 +117,11 @@ const analyticsData = [
 ];
 
 type Language = keyof typeof trainingData;
+type Recordings = Record<string, Record<string, boolean>>;
 
 export default function AdminDashboardPage() {
   const [selectedLanguage, setSelectedLanguage] = useState<Language>("English");
-  const [recordings, setRecordings] = useState<Record<string, Record<string, boolean>>>({});
+  const [recordings, setRecordings] = useLocalStorage<Recordings>("bumblebee_recordings", {});
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isFreeRecording, setIsFreeRecording] = useState(false);
   const [freeRecordingTime, setFreeRecordingTime] = useState(0);
@@ -415,4 +417,5 @@ export default function AdminDashboardPage() {
   );
 }
 
+    
     
