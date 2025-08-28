@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -34,7 +35,8 @@ import {
   FileText,
   User,
   LogOut,
-  LoaderCircle
+  LoaderCircle,
+  Save
 } from "lucide-react";
 import { BumblebeeLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
@@ -161,23 +163,21 @@ export default function AdminDashboardPage() {
     return () => clearTimeout(timer);
   }, [isFreeRecording, freeRecordingTime, toast]);
 
-  const handleFreeRecord = () => {
-    if (isFreeRecording) {
-      // Stop recording manually
-      setIsFreeRecording(false);
-      setFreeRecordingTime(0);
-      toast({
-        title: "Recording Stopped",
-        description: "Your free training recording has been saved.",
-      });
-    } else {
-      // Start recording
-      setIsFreeRecording(true);
-      toast({
+  const handleFreeRecordStart = () => {
+    setIsFreeRecording(true);
+    toast({
         title: "Free Training Started",
         description: "Recording for 45 seconds... Speak freely.",
-      });
-    }
+    });
+  };
+
+  const handleFreeRecordSave = () => {
+    setIsFreeRecording(false);
+    setFreeRecordingTime(0);
+    toast({
+        title: "Recording Saved",
+        description: "Your free training recording has been saved.",
+    });
   };
 
 
@@ -343,8 +343,8 @@ export default function AdminDashboardPage() {
                                 <Button 
                                     size="icon" 
                                     className="h-20 w-20 rounded-full"
-                                    onClick={handleFreeRecord}
-                                    disabled={!!isRecording}
+                                    onClick={handleFreeRecordStart}
+                                    disabled={!!isRecording || isFreeRecording}
                                 >
                                     {isFreeRecording ? (
                                         <LoaderCircle className="h-8 w-8 animate-spin" />
@@ -378,6 +378,12 @@ export default function AdminDashboardPage() {
                                     </svg>
                                 )}
                             </div>
+                             {isFreeRecording && (
+                                <Button onClick={handleFreeRecordSave} size="sm">
+                                    <Save className="mr-2 h-4 w-4" />
+                                    Quick Save
+                                </Button>
+                            )}
                          </div>
                     </div>
                   </CardContent>
@@ -408,3 +414,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    
