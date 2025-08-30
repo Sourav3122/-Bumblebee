@@ -23,7 +23,7 @@ export default function AdminLoginPage() {
 
     // Placeholder for authentication logic
     setTimeout(() => {
-      if (email === 'admin@example.com' && password === 'password') {
+      if (email === 'aigenixsolutions@gmail.com' && password === 'admin123') {
         toast({
           title: 'Authentication Successful',
           description: 'Redirecting to the admin dashboard...',
@@ -57,7 +57,7 @@ export default function AdminLoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@example.com"
+                placeholder="aigenixsolutions@gmail.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
