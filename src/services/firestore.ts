@@ -8,7 +8,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 
-export type Recordings = Record<string, Record<string, boolean>>;
+export type Recordings = Record<string, Record<string, boolean | string>>;
 
 const RECORDINGS_COLLECTION = "recordings";
 const USER_ID = "admin_user"; // For simplicity, using a single user ID
@@ -27,7 +27,8 @@ export async function getRecordings(): Promise<Recordings> {
 
 export async function saveRecording(
   language: string,
-  phrase: string
+  phrase: string,
+  audioUrl: string
 ): Promise<void> {
   const docRef = doc(db, RECORDINGS_COLLECTION, USER_ID);
   // Using set with merge to update or create the document
@@ -35,7 +36,8 @@ export async function saveRecording(
     docRef,
     {
       [language]: {
-        [phrase]: true,
+        // In a real app, you would save the URL from Firebase Storage
+        [phrase]: audioUrl,
       },
     },
     { merge: true }
@@ -44,13 +46,14 @@ export async function saveRecording(
 
 export async function saveFreeRecording(
   language: string,
-  recordingId: string
+  recordingId: string,
+  audioUrl: string
 ): Promise<void> {
     const docRef = doc(db, RECORDINGS_COLLECTION, USER_ID);
     const phrase = `free_recording_${recordingId}`;
     await setDoc(docRef, {
         [language]: {
-            [phrase]: true,
+            [phrase]: audioUrl,
         }
     }, { merge: true });
 }

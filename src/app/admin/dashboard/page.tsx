@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   BarChart,
   Bar,
@@ -39,6 +39,7 @@ import {
   Save,
   ArrowLeft,
   Download,
+  StopCircle,
 } from "lucide-react";
 import { BumblebeeLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
@@ -46,6 +47,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { getRecordings, saveRecording, saveFreeRecording, Recordings } from "@/services/firestore";
 import { enableFirestorePersistence } from "@/lib/firebase";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 
 const trainingData = {
@@ -127,6 +129,9 @@ export default function AdminDashboardPage() {
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isFreeRecording, setIsFreeRecording] = useState(false);
   const [freeRecordingTime, setFreeRecordingTime] = useState(0);
+  const [hasMicPermission, setHasMicPermission] = useState<boolean | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -135,27 +140,79 @@ export default function AdminDashboardPage() {
       const data = await getRecordings();
       setRecordings(data);
     };
-    initialize();
-  }, []);
-
-  const handleRecord = async (phrase: string) => {
-    setIsRecording(phrase);
-    toast({
-      title: "Recording Started",
-      description: `Please say: "${phrase}"`,
-    });
     
-    // Simulate recording
-    setTimeout(async () => {
-      setIsRecording(null);
-      await saveRecording(selectedLanguage, phrase);
-      const updatedRecordings = await getRecordings();
-      setRecordings(updatedRecordings);
-      toast({
-        title: "Recording Saved",
-        description: `Your recording for "${phrase}" has been saved to the database.`,
+    navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(stream => {
+        setHasMicPermission(true);
+      })
+      .catch(err => {
+        setHasMicPermission(false);
+        console.error("Mic access denied:", err);
+        toast({
+            variant: "destructive",
+            title: "Microphone Access Denied",
+            description: "Please enable microphone permissions in your browser to record audio.",
+        });
       });
-    }, 3000);
+      
+    initialize();
+  }, [toast]);
+  
+  const startRecording = async (identifier: string) => {
+    if (!hasMicPermission) {
+         toast({
+            variant: "destructive",
+            title: "Microphone Required",
+            description: "Cannot start recording without microphone access.",
+        });
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorderRef.current = new MediaRecorder(stream);
+        audioChunksRef.current = [];
+
+        mediaRecorderRef.current.ondataavailable = (event) => {
+            audioChunksRef.current.push(event.data);
+        };
+
+        mediaRecorderRef.current.onstop = async () => {
+            const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+            // In a real app, you'd upload this blob to Firebase Storage
+            // and get a URL to save in Firestore.
+            await saveRecording(selectedLanguage, identifier, "placeholder_url");
+            
+            const updatedRecordings = await getRecordings();
+            setRecordings(updatedRecordings);
+            
+            toast({
+                title: "Recording Saved",
+                description: `Your recording has been saved.`,
+            });
+            
+            // Clean up stream tracks
+            stream.getTracks().forEach(track => track.stop());
+        };
+
+        mediaRecorderRef.current.start();
+        setIsRecording(identifier);
+
+    } catch (error) {
+        console.error("Error starting recording:", error);
+        toast({
+            variant: "destructive",
+            title: "Recording Error",
+            description: "Could not start audio recording.",
+        });
+    }
+  };
+
+  const stopRecording = (identifier: string) => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecording(null);
   };
   
    useEffect(() => {
@@ -163,37 +220,26 @@ export default function AdminDashboardPage() {
     if (isFreeRecording && freeRecordingTime < 45) {
       timer = setTimeout(() => setFreeRecordingTime(prev => prev + 1), 1000);
     } else if (isFreeRecording && freeRecordingTime >= 45) {
-      setIsFreeRecording(false);
-      setFreeRecordingTime(0);
-      saveFreeRecording(selectedLanguage, Date.now().toString()).then(() => {
-        getRecordings().then(setRecordings);
-      });
-      toast({
-        title: "Free Training Recording Saved",
-        description: "Your 45-second recording has been automatically saved to the database.",
-      });
+      handleFreeRecordStop();
     }
     return () => clearTimeout(timer);
-  }, [isFreeRecording, freeRecordingTime, toast, selectedLanguage]);
+  }, [isFreeRecording, freeRecordingTime]);
 
   const handleFreeRecordStart = () => {
     setIsFreeRecording(true);
+    startRecording("free_recording");
     toast({
         title: "Free Training Started",
         description: "Recording for 45 seconds... Speak freely.",
     });
   };
 
-  const handleFreeRecordSave = async () => {
-    setIsFreeRecording(false);
-    setFreeRecordingTime(0);
-    await saveFreeRecording(selectedLanguage, Date.now().toString());
-    const updatedRecordings = await getRecordings();
-    setRecordings(updatedRecordings);
-    toast({
-        title: "Recording Saved",
-        description: "Your free training recording has been saved to the database.",
-    });
+  const handleFreeRecordStop = async () => {
+    if (isFreeRecording) {
+      stopRecording("free_recording");
+      setIsFreeRecording(false);
+      setFreeRecordingTime(0);
+    }
   };
   
   const handleDownloadData = async () => {
@@ -343,6 +389,14 @@ export default function AdminDashboardPage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
+                    {hasMicPermission === false && (
+                        <Alert variant="destructive">
+                            <AlertTitle>Microphone Access Required</AlertTitle>
+                            <AlertDescription>
+                                Please grant microphone access in your browser settings to record audio.
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <div>
                       <h4 className="font-semibold mb-2">Language Selection</h4>
                       <Select
@@ -368,19 +422,22 @@ export default function AdminDashboardPage() {
                         {trainingData[selectedLanguage].map((phrase) => (
                             <div key={phrase} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
                             <p className="text-sm">{phrase}</p>
-                            <Button
-                                size="sm"
-                                variant={recordings[selectedLanguage]?.[phrase] ? "secondary" : "default"}
-                                onClick={() => handleRecord(phrase)}
-                                disabled={!!isRecording || isFreeRecording}
-                            >
-                                {isRecording === phrase ? (
-                                    <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                                ) : (
-                                     <AudioLines className={cn("mr-2 h-4 w-4", recordings[selectedLanguage]?.[phrase] && "text-green-500")} />
-                                )}
-                               {recordings[selectedLanguage]?.[phrase] ? 'Recorded' : 'Record'}
-                            </Button>
+                            {isRecording === phrase ? (
+                                <Button size="sm" variant="destructive" onClick={() => stopRecording(phrase)}>
+                                    <StopCircle className="mr-2 h-4 w-4" />
+                                    Stop
+                                </Button>
+                            ) : (
+                                <Button
+                                    size="sm"
+                                    variant={recordings[selectedLanguage]?.[phrase] ? "secondary" : "default"}
+                                    onClick={() => startRecording(phrase)}
+                                    disabled={isRecording !== null || isFreeRecording || !hasMicPermission}
+                                >
+                                    <AudioLines className={cn("mr-2 h-4 w-4", recordings[selectedLanguage]?.[phrase] && "text-green-500")} />
+                                    {recordings[selectedLanguage]?.[phrase] ? 'Recorded' : 'Record'}
+                                </Button>
+                            )}
                             </div>
                         ))}
                         </div>
@@ -397,11 +454,11 @@ export default function AdminDashboardPage() {
                                 <Button 
                                     size="icon" 
                                     className="h-20 w-20 rounded-full"
-                                    onClick={handleFreeRecordStart}
-                                    disabled={!!isRecording || isFreeRecording}
+                                    onClick={isFreeRecording ? handleFreeRecordStop : handleFreeRecordStart}
+                                    disabled={isRecording !== null || !hasMicPermission}
                                 >
                                     {isFreeRecording ? (
-                                        <LoaderCircle className="h-8 w-8 animate-spin" />
+                                        <StopCircle className="h-8 w-8" />
                                     ) : (
                                         <AudioLines className="h-8 w-8" />
                                     )}
@@ -432,12 +489,6 @@ export default function AdminDashboardPage() {
                                     </svg>
                                 )}
                             </div>
-                             {isFreeRecording && (
-                                <Button onClick={handleFreeRecordSave} size="sm">
-                                    <Save className="mr-2 h-4 w-4" />
-                                    Quick Save
-                                </Button>
-                            )}
                          </div>
                     </div>
                   </CardContent>
@@ -468,5 +519,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-    
