@@ -45,7 +45,7 @@ import { BumblebeeLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { getRecordings, saveRecording, saveFreeRecording, Recordings } from "@/services/firestore";
+import { getRecordings, saveRecording, saveFreeRecording } from "@/services/firestore";
 import { enableFirestorePersistence } from "@/lib/firebase";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -122,6 +122,7 @@ const analyticsData = [
 ];
 
 type Language = keyof typeof trainingData;
+type Recordings = Record<string, Record<string, boolean | string>>;
 
 export default function AdminDashboardPage() {
   const [selectedLanguage, setSelectedLanguage] = useState<Language>("English");
@@ -158,7 +159,7 @@ export default function AdminDashboardPage() {
     initialize();
   }, [toast]);
   
-  const startRecording = async (identifier: string) => {
+  const startRecording = async (identifier: string, isFreeMode = false) => {
     if (!hasMicPermission) {
          toast({
             variant: "destructive",
@@ -179,24 +180,32 @@ export default function AdminDashboardPage() {
 
         mediaRecorderRef.current.onstop = async () => {
             const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-            // In a real app, you'd upload this blob to Firebase Storage
-            // and get a URL to save in Firestore.
-            await saveRecording(selectedLanguage, identifier, "placeholder_url");
             
-            const updatedRecordings = await getRecordings();
-            setRecordings(updatedRecordings);
-            
-            toast({
-                title: "Recording Saved",
-                description: `Your recording has been saved.`,
-            });
-            
-            // Clean up stream tracks
-            stream.getTracks().forEach(track => track.stop());
+            try {
+              toast({ title: "Uploading...", description: "Your recording is being uploaded." });
+              if (isFreeMode) {
+                await saveFreeRecording(selectedLanguage, audioBlob);
+              } else {
+                await saveRecording(selectedLanguage, identifier, audioBlob);
+              }
+              const updatedRecordings = await getRecordings();
+              setRecordings(updatedRecordings);
+              toast({ title: "Recording Saved!", description: "Your recording has been successfully uploaded and saved."});
+            } catch (error) {
+              console.error("Error saving recording:", error);
+              toast({ variant: "destructive", title: "Upload Failed", description: "Could not save your recording." });
+            } finally {
+              // Clean up stream tracks
+              stream.getTracks().forEach(track => track.stop());
+            }
         };
 
         mediaRecorderRef.current.start();
-        setIsRecording(identifier);
+        if (isFreeMode) {
+            setIsFreeRecording(true);
+        } else {
+            setIsRecording(identifier);
+        }
 
     } catch (error) {
         console.error("Error starting recording:", error);
@@ -212,7 +221,12 @@ export default function AdminDashboardPage() {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
       mediaRecorderRef.current.stop();
     }
-    setIsRecording(null);
+    if (identifier === "free_recording") {
+        setIsFreeRecording(false);
+        setFreeRecordingTime(0);
+    } else {
+        setIsRecording(null);
+    }
   };
   
    useEffect(() => {
@@ -226,19 +240,16 @@ export default function AdminDashboardPage() {
   }, [isFreeRecording, freeRecordingTime]);
 
   const handleFreeRecordStart = () => {
-    setIsFreeRecording(true);
-    startRecording("free_recording");
+    startRecording("free_recording", true);
     toast({
         title: "Free Training Started",
         description: "Recording for 45 seconds... Speak freely.",
     });
   };
 
-  const handleFreeRecordStop = async () => {
+  const handleFreeRecordStop = () => {
     if (isFreeRecording) {
       stopRecording("free_recording");
-      setIsFreeRecording(false);
-      setFreeRecordingTime(0);
     }
   };
   

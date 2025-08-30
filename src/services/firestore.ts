@@ -1,4 +1,4 @@
-import { db } from "@/lib/firebase";
+import { db, storage } from "@/lib/firebase";
 import {
   collection,
   doc,
@@ -7,6 +7,7 @@ import {
   getDocs,
   writeBatch,
 } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 export type Recordings = Record<string, Record<string, boolean | string>>;
 
@@ -25,18 +26,27 @@ export async function getRecordings(): Promise<Recordings> {
   }
 }
 
+async function uploadAudio(audioBlob: Blob, filePath: string): Promise<string> {
+    const storageRef = ref(storage, filePath);
+    const snapshot = await uploadBytes(storageRef, audioBlob);
+    const downloadURL = await getDownloadURL(snapshot.ref);
+    return downloadURL;
+}
+
 export async function saveRecording(
   language: string,
   phrase: string,
-  audioUrl: string
+  audioBlob: Blob
 ): Promise<void> {
+  const filePath = `recordings/${language}/${USER_ID}/${phrase.replace(/\s+/g, '_')}_${Date.now()}.webm`;
+  const audioUrl = await uploadAudio(audioBlob, filePath);
+  
   const docRef = doc(db, RECORDINGS_COLLECTION, USER_ID);
   // Using set with merge to update or create the document
   await setDoc(
     docRef,
     {
       [language]: {
-        // In a real app, you would save the URL from Firebase Storage
         [phrase]: audioUrl,
       },
     },
@@ -46,14 +56,16 @@ export async function saveRecording(
 
 export async function saveFreeRecording(
   language: string,
-  recordingId: string,
-  audioUrl: string
+  audioBlob: Blob
 ): Promise<void> {
+    const recordingId = `free_recording_${Date.now()}`;
+    const filePath = `recordings/${language}/${USER_ID}/${recordingId}.webm`;
+    const audioUrl = await uploadAudio(audioBlob, filePath);
+
     const docRef = doc(db, RECORDINGS_COLLECTION, USER_ID);
-    const phrase = `free_recording_${recordingId}`;
     await setDoc(docRef, {
         [language]: {
-            [phrase]: audioUrl,
+            [recordingId]: audioUrl,
         }
     }, { merge: true });
 }
