@@ -102,7 +102,7 @@ export default function AdminDashboardPage() {
             const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
             // In a real app, we'd upload this blob to a storage service.
             // For now, we just mark it as recorded.
-            await saveRecording(identifier);
+            await saveRecording(identifier, audioBlob);
             setRecordings((prev) => ({ ...prev, [identifier]: true }));
             setIsRecording(null);
             stream.getTracks().forEach(track => track.stop());
@@ -141,7 +141,7 @@ export default function AdminDashboardPage() {
 
         mediaRecorder.onstop = async () => {
             const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            await saveFreeRecording();
+            await saveFreeRecording(audioBlob);
             toast({ title: 'Free Training Saved', description: 'Your free-form recording has been saved.' });
             setIsFreeRecording(false);
             setFreeRecordingTime(0);
@@ -345,3 +345,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    

@@ -1,8 +1,10 @@
 
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db, app } from '@/lib/firebase';
 
 const USER_ID = 'admin_user'; // Using a fixed user ID for this singleton admin dashboard
+const storage = getStorage(app);
 
 export interface TrainingData {
   phrases: {
@@ -12,7 +14,7 @@ export interface TrainingData {
 }
 
 export interface Recordings {
-  [key: string]: boolean;
+  [key: string]: string; // Changed to store the URL of the recording
 }
 
 const initialTrainingData: Omit<TrainingData, 'recordings'> = {
@@ -85,7 +87,12 @@ export async function getTrainingData(): Promise<TrainingData | null> {
   const docSnap = await getDoc(docRef);
 
   if (docSnap.exists()) {
-    return docSnap.data() as TrainingData;
+    // Make sure to return default phrases if they are missing from the document
+    const data = docSnap.data() as TrainingData;
+    return {
+      phrases: data.phrases || initialTrainingData.phrases,
+      recordings: data.recordings || {}
+    };
   } else {
     // Document doesn't exist, so create it with initial data
     const newDocData: TrainingData = {
@@ -97,15 +104,27 @@ export async function getTrainingData(): Promise<TrainingData | null> {
   }
 }
 
-export async function saveRecording(identifier: string): Promise<void> {
+export async function saveRecording(identifier: string, audioBlob: Blob): Promise<string> {
+  const storageRef = ref(storage, `recordings/${USER_ID}/${identifier}.webm`);
+  await uploadBytes(storageRef, audioBlob);
+  const downloadURL = await getDownloadURL(storageRef);
+  
   const docRef = doc(db, 'users', USER_ID);
   await updateDoc(docRef, {
-    [`recordings.${identifier}`]: true,
+    [`recordings.${identifier}`]: downloadURL,
   });
+  return downloadURL;
 }
 
 
-export async function saveFreeRecording(): Promise<void> {
+export async function saveFreeRecording(audioBlob: Blob): Promise<void> {
+  const timestamp = new Date().toISOString();
+  const storageRef = ref(storage, `recordings/${USER_ID}/freeform/${timestamp}.webm`);
+  await uploadBytes(storageRef, audioBlob);
+  const downloadURL = await getDownloadURL(storageRef);
+  
   // In a real app, this would save the audio file URL to a list of free recordings
-  console.log('Free recording "saved" to Firestore.');
+  console.log('Free recording saved to Firestore:', downloadURL);
 }
+
+    
