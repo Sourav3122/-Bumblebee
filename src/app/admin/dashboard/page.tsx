@@ -147,13 +147,8 @@ export default function AdminDashboardPage() {
     setTimeout(async () => {
       setIsRecording(null);
       await saveRecording(selectedLanguage, phrase);
-      setRecordings((prev) => ({
-        ...prev,
-        [selectedLanguage]: {
-          ...prev[selectedLanguage],
-          [phrase]: true,
-        },
-      }));
+      const updatedRecordings = await getRecordings();
+      setRecordings(updatedRecordings);
       toast({
         title: "Recording Saved",
         description: `Your recording for "${phrase}" has been saved to the database.`,
@@ -168,7 +163,9 @@ export default function AdminDashboardPage() {
     } else if (isFreeRecording && freeRecordingTime >= 45) {
       setIsFreeRecording(false);
       setFreeRecordingTime(0);
-      saveFreeRecording(selectedLanguage, Date.now().toString());
+      saveFreeRecording(selectedLanguage, Date.now().toString()).then(() => {
+        getRecordings().then(setRecordings);
+      });
       toast({
         title: "Free Training Recording Saved",
         description: "Your 45-second recording has been automatically saved to the database.",
@@ -189,6 +186,8 @@ export default function AdminDashboardPage() {
     setIsFreeRecording(false);
     setFreeRecordingTime(0);
     await saveFreeRecording(selectedLanguage, Date.now().toString());
+    const updatedRecordings = await getRecordings();
+    setRecordings(updatedRecordings);
     toast({
         title: "Recording Saved",
         description: "Your free training recording has been saved to the database.",
@@ -230,6 +229,9 @@ export default function AdminDashboardPage() {
   const completedPhrases = Object.keys(recordings[selectedLanguage] || {}).length;
   const totalPhrases = trainingData[selectedLanguage].length;
   const completionPercentage = totalPhrases > 0 ? (completedPhrases / totalPhrases) * 100 : 0;
+  
+  const allPhrasesCount = Object.values(trainingData).reduce((sum, phrases) => sum + phrases.length, 0);
+  
   const overallAccuracy = analyticsData.reduce((acc, lang) => acc + lang.accuracy, 0) / analyticsData.length;
   
   const recordingProgress = isFreeRecording ? (freeRecordingTime / 45) * 100 : 0;
@@ -292,7 +294,7 @@ export default function AdminDashboardPage() {
                 <FileText className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{totalPhrases * Object.keys(trainingData).length}</div>
+                <div className="text-2xl font-bold">{allPhrasesCount}</div>
                 <p className="text-xs text-muted-foreground">Across all languages</p>
               </CardContent>
             </Card>
