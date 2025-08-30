@@ -204,17 +204,6 @@ export default function Home() {
               <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">Bumblebee</h1>
             </div>
             <div className="flex items-center gap-1">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" asChild>
-                    <Link href="/admin">
-                      <Shield />
-                      <span className="sr-only">Admin Login</span>
-                    </Link>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Admin Login</TooltipContent>
-              </Tooltip>
               <ThemeSwitcher />
               <Tooltip>
                 <TooltipTrigger asChild>
