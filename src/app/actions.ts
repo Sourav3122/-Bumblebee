@@ -9,7 +9,7 @@ export async function getAiTextResponse(
   query: string,
   history: Message[]
 ) {
-  return await textFlow(query, history);
+  return await textFlow({ query, history });
 }
 
 export async function getAiSpeechResponse(

@@ -47,13 +47,18 @@ New query:
   },
 );
 
+const FlowInputSchema = z.object({
+  query: z.string(),
+  history: z.array(z.custom<Message>()),
+});
+
 export const textFlow = ai.defineFlow(
   {
     name: 'textFlow',
-    inputSchema: z.string(),
+    inputSchema: FlowInputSchema,
     outputSchema: TextResponseSchema,
   },
-  async (query, history: Message[]) => {
+  async ({ query, history }) => {
     const response = await textPrompt({
       query,
       history: history.map((m) => ({ role: m.role, content: m.content })),
