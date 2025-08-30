@@ -184,7 +184,6 @@ export default function AdminDashboardPage() {
         
         mediaRecorderRef.current.stream.getTracks().forEach(track => {
             track.onended = () => {
-                // Handle cases where the user revokes permission mid-recording
                 setIsRecording(null);
                 setIsFreeRecording(false);
             };
@@ -211,7 +210,6 @@ export default function AdminDashboardPage() {
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
       mediaRecorderRef.current.stop();
-      // Stop all media tracks to release the microphone
       mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
     }
   }, []);
@@ -222,11 +220,13 @@ export default function AdminDashboardPage() {
     
     const handleStop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        const currentPhrase = isRecording; // Capture the state at the time the effect runs
+        const currentPhrase = isRecording; 
         const isFreeModeActive = isFreeRecording;
 
         if (audioBlob.size === 0) {
             console.warn("Empty recording, not saving.");
+            setIsRecording(null);
+            setIsFreeRecording(false);
             return;
         }
         
@@ -236,11 +236,8 @@ export default function AdminDashboardPage() {
 
             if (isFreeModeActive) {
                 audioUrl = await saveFreeRecording(selectedLanguage, audioBlob);
-                // Free recordings don't update the specific phrase UI, so no optimistic update needed here.
-                // You might want to add them to a separate list if you display them.
             } else if (currentPhrase) {
                 audioUrl = await saveRecording(selectedLanguage, currentPhrase, audioBlob);
-                // Optimistically update the UI to feel instantaneous
                 setRecordings(prev => ({
                   ...prev,
                   [selectedLanguage]: {
@@ -261,12 +258,11 @@ export default function AdminDashboardPage() {
     
     recorder.addEventListener("stop", handleStop);
 
-    // Cleanup: remove the event listener when the component unmounts or dependencies change
     return () => {
         recorder.removeEventListener("stop", handleStop);
     };
 
-   }, [isRecording, isFreeRecording, selectedLanguage, toast]);
+   }, [isRecording, isFreeRecording, selectedLanguage, toast, recordings]);
   
    useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -325,7 +321,7 @@ export default function AdminDashboardPage() {
   };
 
 
-  const completedPhrases = Object.keys(recordings[selectedLanguage] || {}).filter(key => !key.startsWith("free_recording_")).length;
+  const completedPhrases = Object.keys(recordings[selectedLanguage] || {}).filter(key => trainingData[selectedLanguage].includes(key) && recordings[selectedLanguage][key]).length;
   const totalPhrases = trainingData[selectedLanguage].length;
   const completionPercentage = totalPhrases > 0 ? (completedPhrases / totalPhrases) * 100 : 0;
   

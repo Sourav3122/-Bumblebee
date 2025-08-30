@@ -42,7 +42,6 @@ export async function saveRecording(
   const audioUrl = await uploadAudio(audioBlob, filePath);
   
   const docRef = doc(db, RECORDINGS_COLLECTION, USER_ID);
-  // Using set with merge to update or create the document
   await setDoc(
     docRef,
     {
@@ -71,5 +70,3 @@ export async function saveFreeRecording(
     }, { merge: true });
     return audioUrl;
 }
-
-    
