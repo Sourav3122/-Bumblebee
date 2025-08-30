@@ -173,8 +173,8 @@ export default function Home() {
                     <div className="mt-4 max-w-md text-left">
                       <p className="font-medium text-foreground/80">I can help you with:</p>
                        <ul className="mt-2 list-inside list-disc space-y-1 text-muted-foreground">
-                        <li>Symptom Analysis</li>
-                        <li>Appointment Booking</li>
+                        <li>Understanding your symptoms</li>
+                        <li>General health questions</li>
                       </ul>
                     </div>
                   </div>
