@@ -17,6 +17,9 @@ import type { Message } from "@/lib/types";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { HealthcareDoodles } from "@/components/healthcare-doodles";
 import { useSpeech } from "@/hooks/use-speech";
+import { getAiTextResponse, getAiSpeechResponse } from "./actions";
+import Link from "next/link";
+import { Shield } from "lucide-react";
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -68,15 +71,27 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-      // AI Response logic removed
+      const response = await getAiTextResponse(trimmedInput, messages);
+
       const assistantMessage: Message = {
         id: Date.now().toString(),
         role: "assistant",
-        content: "The backend has been removed. This is a placeholder response.",
-        language: "en-US",
+        content: response.text,
+        language: response.language,
       };
+
       setMessages((prev) => [...prev, assistantMessage]);
 
+      if (isVoiceMode && response.text) {
+        const speechResponse = await getAiSpeechResponse(response.text, response.language);
+        if (speechResponse.media) {
+          const audio = audioRef.current;
+          if (audio) {
+            audio.src = speechResponse.media;
+            audio.play().catch(console.error);
+          }
+        }
+      }
     } catch (error) {
       console.error("Failed to get AI response:", error);
       toast({
@@ -142,6 +157,17 @@ export default function Home() {
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Clear history</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" asChild>
+                    <Link href="/admin">
+                      <Shield />
+                      <span className="sr-only">Admin Login</span>
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Admin Login</TooltipContent>
               </Tooltip>
             </div>
           </header>
