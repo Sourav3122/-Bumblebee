@@ -220,26 +220,27 @@ export default function AdminDashboardPage() {
     const recorder = mediaRecorderRef.current;
     if (!recorder) return;
     
-    const currentPhrase = isRecording;
-    const isFreeModeActive = isFreeRecording;
-
     const handleStop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        
+        const currentPhrase = isRecording; // Capture the state at the time the effect runs
+        const isFreeModeActive = isFreeRecording;
+
         if (audioBlob.size === 0) {
             console.warn("Empty recording, not saving.");
             return;
         }
-
+        
         try {
             toast({ title: "Uploading...", description: "Your recording is being uploaded." });
             let audioUrl = '';
 
             if (isFreeModeActive) {
                 audioUrl = await saveFreeRecording(selectedLanguage, audioBlob);
-                // Optimistically update UI for free recordings if needed, e.g., show a list
+                // Free recordings don't update the specific phrase UI, so no optimistic update needed here.
+                // You might want to add them to a separate list if you display them.
             } else if (currentPhrase) {
                 audioUrl = await saveRecording(selectedLanguage, currentPhrase, audioBlob);
+                // Optimistically update the UI to feel instantaneous
                 setRecordings(prev => ({
                   ...prev,
                   [selectedLanguage]: {
@@ -260,6 +261,7 @@ export default function AdminDashboardPage() {
     
     recorder.addEventListener("stop", handleStop);
 
+    // Cleanup: remove the event listener when the component unmounts or dependencies change
     return () => {
         recorder.removeEventListener("stop", handleStop);
     };
