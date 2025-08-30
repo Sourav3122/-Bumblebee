@@ -58,6 +58,7 @@ export default function Home() {
     if (finalTranscript) {
       handleSendMessage(finalTranscript);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finalTranscript]);
 
   const playAudioAndListen = (text: string, language: string) => {
@@ -203,17 +204,6 @@ export default function Home() {
               <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">Bumblebee</h1>
             </div>
             <div className="flex items-center gap-1">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link href="/admin">
-                    <Button variant="ghost" size="icon">
-                      <Fingerprint />
-                      <span className="sr-only">Admin</span>
-                    </Button>
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent>Admin</TooltipContent>
-              </Tooltip>
               <ThemeSwitcher />
               <Tooltip>
                 <TooltipTrigger asChild>
