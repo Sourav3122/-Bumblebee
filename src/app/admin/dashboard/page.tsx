@@ -44,7 +44,7 @@ import { BumblebeeLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { getRecordings, saveRecording, saveFreeRecording, Recordings } from "@/services/firestore";
 
 
 const trainingData = {
@@ -119,25 +119,34 @@ const analyticsData = [
 ];
 
 type Language = keyof typeof trainingData;
-type Recordings = Record<string, Record<string, boolean>>;
 
 export default function AdminDashboardPage() {
   const [selectedLanguage, setSelectedLanguage] = useState<Language>("English");
-  const [recordings, setRecordings] = useLocalStorage<Recordings>("bumblebee_recordings", {});
+  const [recordings, setRecordings] = useState<Recordings>({});
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isFreeRecording, setIsFreeRecording] = useState(false);
   const [freeRecordingTime, setFreeRecordingTime] = useState(0);
   const { toast } = useToast();
 
-  const handleRecord = (phrase: string) => {
+  useEffect(() => {
+    const fetchRecordings = async () => {
+      const data = await getRecordings();
+      setRecordings(data);
+    };
+    fetchRecordings();
+  }, []);
+
+  const handleRecord = async (phrase: string) => {
     setIsRecording(phrase);
     toast({
       title: "Recording Started",
       description: `Please say: "${phrase}"`,
     });
+    
     // Simulate recording
-    setTimeout(() => {
+    setTimeout(async () => {
       setIsRecording(null);
+      await saveRecording(selectedLanguage, phrase);
       setRecordings((prev) => ({
         ...prev,
         [selectedLanguage]: {
@@ -147,7 +156,7 @@ export default function AdminDashboardPage() {
       }));
       toast({
         title: "Recording Saved",
-        description: `Your recording for "${phrase}" has been saved.`,
+        description: `Your recording for "${phrase}" has been saved to the database.`,
       });
     }, 3000);
   };
@@ -159,13 +168,14 @@ export default function AdminDashboardPage() {
     } else if (isFreeRecording && freeRecordingTime >= 45) {
       setIsFreeRecording(false);
       setFreeRecordingTime(0);
+      saveFreeRecording(selectedLanguage, Date.now().toString());
       toast({
         title: "Free Training Recording Saved",
-        description: "Your 45-second recording has been automatically saved.",
+        description: "Your 45-second recording has been automatically saved to the database.",
       });
     }
     return () => clearTimeout(timer);
-  }, [isFreeRecording, freeRecordingTime, toast]);
+  }, [isFreeRecording, freeRecordingTime, toast, selectedLanguage]);
 
   const handleFreeRecordStart = () => {
     setIsFreeRecording(true);
@@ -175,24 +185,27 @@ export default function AdminDashboardPage() {
     });
   };
 
-  const handleFreeRecordSave = () => {
+  const handleFreeRecordSave = async () => {
     setIsFreeRecording(false);
     setFreeRecordingTime(0);
+    await saveFreeRecording(selectedLanguage, Date.now().toString());
     toast({
         title: "Recording Saved",
-        description: "Your free training recording has been saved.",
+        description: "Your free training recording has been saved to the database.",
     });
   };
   
-  const handleDownloadData = () => {
+  const handleDownloadData = async () => {
     const dataToDownload = [];
     const headers = ["Language", "Phrase", "Recorded"];
     dataToDownload.push(headers.join(","));
+    
+    const dbRecordings = await getRecordings();
 
     for (const lang in trainingData) {
       const language = lang as Language;
       trainingData[language].forEach(phrase => {
-        const isRecorded = recordings[language]?.[phrase] ? "Yes" : "No";
+        const isRecorded = dbRecordings[language]?.[phrase] ? "Yes" : "No";
         const escapedPhrase = `"${phrase.replace(/"/g, '""')}"`;
         dataToDownload.push([language, escapedPhrase, isRecorded].join(","));
       });
@@ -431,7 +444,7 @@ export default function AdminDashboardPage() {
                     <CardHeader>
                         <CardTitle>Training Analytics</CardTitle>
                         <CardDescription>Accuracy by language</CardDescription>
-                    </CardHeader>
+                    </Header>
                     <CardContent>
                          <ResponsiveContainer width="100%" height={300}>
                             <BarChart data={analyticsData}>
