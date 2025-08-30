@@ -168,6 +168,12 @@ export default function AdminDashboardPage() {
         });
         return;
     }
+    
+    if (isFreeMode) {
+      setIsFreeRecording(true);
+    } else {
+      setIsRecording(identifier);
+    }
 
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -183,10 +189,10 @@ export default function AdminDashboardPage() {
             
             try {
               toast({ title: "Uploading...", description: "Your recording is being uploaded." });
-              if (isFreeMode) {
+              if (isFreeRecording) {
                 await saveFreeRecording(selectedLanguage, audioBlob);
-              } else {
-                await saveRecording(selectedLanguage, identifier, audioBlob);
+              } else if (isRecording) {
+                await saveRecording(selectedLanguage, isRecording, audioBlob);
               }
               const updatedRecordings = await getRecordings();
               setRecordings(updatedRecordings);
@@ -201,14 +207,14 @@ export default function AdminDashboardPage() {
         };
 
         mediaRecorderRef.current.start();
-        if (isFreeMode) {
-            setIsFreeRecording(true);
-        } else {
-            setIsRecording(identifier);
-        }
 
     } catch (error) {
         console.error("Error starting recording:", error);
+        if (isFreeMode) {
+          setIsFreeRecording(false);
+        } else {
+          setIsRecording(null);
+        }
         toast({
             variant: "destructive",
             title: "Recording Error",
