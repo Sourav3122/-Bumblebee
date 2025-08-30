@@ -24,17 +24,15 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  experimental: {
-    serverComponentsExternalPackages: [
-      '@genkit-ai/googleai',
-      'genkit',
-      'zod',
-      'long',
-      '@grpc/grpc-js',
-      'google-gax',
-      'protobufjs',
-    ],
-  },
+  serverExternalPackages: [
+    '@genkit-ai/googleai',
+    'genkit',
+    'zod',
+    'long',
+    '@grpc/grpc-js',
+    'google-gax',
+    'protobufjs',
+  ],
 };
 
 export default nextConfig;
