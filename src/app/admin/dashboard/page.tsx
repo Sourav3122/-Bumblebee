@@ -446,7 +446,7 @@ export default function AdminDashboardPage() {
                     <CardHeader>
                         <CardTitle>Training Analytics</CardTitle>
                         <CardDescription>Accuracy by language</CardDescription>
-                    </Header>
+                    </CardHeader>
                     <CardContent>
                          <ResponsiveContainer width="100%" height={300}>
                             <BarChart data={analyticsData}>
@@ -466,3 +466,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    
