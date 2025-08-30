@@ -45,6 +45,7 @@ import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { getRecordings, saveRecording, saveFreeRecording, Recordings } from "@/services/firestore";
+import { enableFirestorePersistence } from "@/lib/firebase";
 
 
 const trainingData = {
@@ -129,11 +130,12 @@ export default function AdminDashboardPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const fetchRecordings = async () => {
+    const initialize = async () => {
+      await enableFirestorePersistence();
       const data = await getRecordings();
       setRecordings(data);
     };
-    fetchRecordings();
+    initialize();
   }, []);
 
   const handleRecord = async (phrase: string) => {
