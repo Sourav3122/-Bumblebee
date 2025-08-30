@@ -3,7 +3,6 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Bot, Fingerprint, LoaderCircle, AudioLines, SendHorizontal, Trash2, Shield } from "lucide-react";
 
 import { getAiTextResponse, getAiSpeechResponse } from "@/app/actions";
