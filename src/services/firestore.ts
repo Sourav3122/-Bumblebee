@@ -10,11 +10,9 @@ export interface TrainingData {
   phrases: {
     [key: string]: string[];
   };
-  recordings: Recordings;
-}
-
-export interface Recordings {
-  [key: string]: string; // Changed to store the URL of the recording
+  recordings: {
+    [key: string]: string; // Changed to store the URL of the recording
+  }
 }
 
 const initialTrainingData: Omit<TrainingData, 'recordings'> = {
@@ -87,16 +85,16 @@ export async function getTrainingData(): Promise<TrainingData | null> {
   const docSnap = await getDoc(docRef);
 
   if (docSnap.exists()) {
-    // Make sure to return default phrases if they are missing from the document
-    const data = docSnap.data() as TrainingData;
+    const data = docSnap.data() as Partial<TrainingData>;
+    // Ensure both phrases and recordings are present, defaulting if necessary
     return {
       phrases: data.phrases || initialTrainingData.phrases,
       recordings: data.recordings || {}
     };
   } else {
-    // Document doesn't exist, so create it with initial data
+    // Document doesn't exist, so create it with initial data and empty recordings
     const newDocData: TrainingData = {
-      ...initialTrainingData,
+      phrases: initialTrainingData.phrases,
       recordings: {},
     };
     await setDoc(docRef, newDocData);
@@ -110,6 +108,7 @@ export async function saveRecording(identifier: string, audioBlob: Blob): Promis
   const downloadURL = await getDownloadURL(storageRef);
   
   const docRef = doc(db, 'users', USER_ID);
+  // Use dot notation to update a specific field in the recordings map
   await updateDoc(docRef, {
     [`recordings.${identifier}`]: downloadURL,
   });
@@ -123,8 +122,6 @@ export async function saveFreeRecording(audioBlob: Blob): Promise<void> {
   await uploadBytes(storageRef, audioBlob);
   const downloadURL = await getDownloadURL(storageRef);
   
-  // In a real app, this would save the audio file URL to a list of free recordings
-  console.log('Free recording saved to Firestore:', downloadURL);
+  // In a real app, this might save to a different collection or field
+  console.log('Free recording saved:', downloadURL);
 }
-
-    

@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { BarChart, Languages, Mic, FileAudio, CheckCircle, Clock, Save, StopCircle } from 'lucide-react';
+import { BarChart, Languages, Mic, CheckCircle, Save, StopCircle } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -18,7 +18,6 @@ import {
   saveRecording,
   saveFreeRecording,
   type TrainingData,
-  type Recordings,
 } from '@/services/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
@@ -35,12 +34,13 @@ const languages = [
 
 export default function AdminDashboardPage() {
   const [trainingData, setTrainingData] = useState<TrainingData | null>(null);
-  const [recordings, setRecordings] = useState<Recordings>({});
+  const [recordings, setRecordings] = useState<{[key: string]: string}>({});
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isFreeRecording, setIsFreeRecording] = useState(false);
   const [freeRecordingTime, setFreeRecordingTime] = useState(0);
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const freeRecordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const { toast } = useToast();
 
@@ -49,7 +49,6 @@ export default function AdminDashboardPage() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         setHasPermission(true);
-        // We don't need to do anything with the stream here, just request permission.
         stream.getTracks().forEach(track => track.stop());
       } catch (err) {
         setHasPermission(false);
@@ -68,91 +67,63 @@ export default function AdminDashboardPage() {
       const data = await getTrainingData();
       setTrainingData(data);
       if (data) {
-        setRecordings(data.recordings);
+        setRecordings(data.recordings || {});
       }
     }
     fetchData();
   }, []);
 
-  const totalPhrases = trainingData
-    ? Object.values(trainingData.phrases).reduce((acc, lang) => acc + lang.length, 0)
-    : 0;
-  const completedPhrases = Object.keys(recordings).length;
-  const progress = totalPhrases > 0 ? (completedPhrases / totalPhrases) * 100 : 0;
-  const accuracy = 98.7; // Placeholder
-
-  const startRecording = async (identifier: string) => {
-    if (!hasPermission) {
-       toast({ variant: 'destructive', title: 'Cannot Record', description: 'Microphone access is required.'});
-       return;
+  useEffect(() => {
+    if (isRecording === null && !isFreeRecording) {
+      return;
     }
-    if (isRecording || isFreeRecording) return;
 
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        mediaRecorderRef.current = mediaRecorder;
-        const audioChunks: Blob[] = [];
+    const setupMediaRecorder = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mediaRecorder = new MediaRecorder(stream);
+            mediaRecorderRef.current = mediaRecorder;
+            audioChunksRef.current = [];
 
-        mediaRecorder.ondataavailable = (event) => {
-            audioChunks.push(event.data);
-        };
+            mediaRecorder.ondataavailable = (event) => {
+                audioChunksRef.current.push(event.data);
+            };
 
-        mediaRecorder.onstop = async () => {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            // In a real app, we'd upload this blob to a storage service.
-            // For now, we just mark it as recorded.
-            await saveRecording(identifier, audioBlob);
-            setRecordings((prev) => ({ ...prev, [identifier]: true }));
+            mediaRecorder.onstop = async () => {
+                const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+                
+                if (isFreeRecording) {
+                    await saveFreeRecording(audioBlob);
+                    toast({ title: 'Free Training Saved', description: 'Your free-form recording has been saved.' });
+                } else if (isRecording) {
+                    const savedUrl = await saveRecording(isRecording, audioBlob);
+                    setRecordings(prev => ({ ...prev, [isRecording]: savedUrl }));
+                    toast({ title: 'Recording Saved!', description: `Phrase recording has been saved successfully.` });
+                }
+
+                stream.getTracks().forEach(track => track.stop());
+                audioChunksRef.current = [];
+            };
+
+            mediaRecorder.start();
+        } catch (error) {
+            console.error("Error setting up media recorder:", error);
+            toast({ variant: 'destructive', title: 'Recording Error', description: 'Could not start audio recording.' });
             setIsRecording(null);
-            stream.getTracks().forEach(track => track.stop());
-        };
-
-        mediaRecorder.start();
-        setIsRecording(identifier);
-    } catch (error) {
-        console.error("Error starting recording:", error);
-        toast({ variant: 'destructive', title: 'Recording Error', description: 'Could not start audio recording.' });
-    }
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && (isRecording || isFreeRecording)) {
-      mediaRecorderRef.current.stop();
-    }
-  };
-
-  const startFreeRecording = async () => {
-    if (!hasPermission) {
-        toast({ variant: 'destructive', title: 'Cannot Record', description: 'Microphone access is required.' });
-        return;
-    }
-    if (isRecording || isFreeRecording) return;
-
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        mediaRecorderRef.current = mediaRecorder;
-        const audioChunks: Blob[] = [];
-
-        mediaRecorder.ondataavailable = (event) => {
-            audioChunks.push(event.data);
-        };
-
-        mediaRecorder.onstop = async () => {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            await saveFreeRecording(audioBlob);
-            toast({ title: 'Free Training Saved', description: 'Your free-form recording has been saved.' });
             setIsFreeRecording(false);
-            setFreeRecordingTime(0);
-            if (freeRecordingTimerRef.current) {
-                clearInterval(freeRecordingTimerRef.current);
-            }
-            stream.getTracks().forEach(track => track.stop());
-        };
+        }
+    };
 
-        mediaRecorder.start();
-        setIsFreeRecording(true);
+    setupMediaRecorder();
+
+    return () => {
+        mediaRecorderRef.current?.stop();
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRecording, isFreeRecording]);
+
+  useEffect(() => {
+    if (isFreeRecording) {
         freeRecordingTimerRef.current = setInterval(() => {
             setFreeRecordingTime((prev) => {
                 if (prev >= 44) {
@@ -162,11 +133,45 @@ export default function AdminDashboardPage() {
                 return prev + 1;
             });
         }, 1000);
-    } catch (error) {
-        console.error("Error starting free recording:", error);
-        toast({ variant: 'destructive', title: 'Recording Error', description: 'Could not start audio recording.' });
+    } else {
+        if (freeRecordingTimerRef.current) {
+            clearInterval(freeRecordingTimerRef.current);
+        }
+        setFreeRecordingTime(0);
     }
+
+    return () => {
+        if (freeRecordingTimerRef.current) {
+            clearInterval(freeRecordingTimerRef.current);
+        }
+    };
+  }, [isFreeRecording]);
+
+
+  const startRecording = (identifier: string) => {
+    if (isRecording || isFreeRecording) return;
+    setIsRecording(identifier);
   };
+
+  const startFreeRecording = () => {
+    if (isRecording || isFreeRecording) return;
+    setIsFreeRecording(true);
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecording(null);
+    setIsFreeRecording(false);
+  };
+
+  const totalPhrases = trainingData
+    ? Object.values(trainingData.phrases).reduce((acc, lang) => acc + lang.length, 0)
+    : 0;
+  const completedPhrases = Object.keys(recordings).length;
+  const progress = totalPhrases > 0 ? (completedPhrases / totalPhrases) * 100 : 0;
+  const accuracy = 98.7; // Placeholder
 
   const analyticsData = [
       { name: 'English', accuracy: 99.1 },
@@ -175,7 +180,6 @@ export default function AdminDashboardPage() {
       { name: 'French', accuracy: 98.8 },
       { name: 'Haitian Creole', accuracy: 96.9 },
   ];
-
 
   return (
     <div className="flex min-h-screen bg-secondary/40">
@@ -267,7 +271,9 @@ export default function AdminDashboardPage() {
                             <ul className="space-y-3">
                                 {trainingData?.phrases[lang.id]?.map((phrase, index) => {
                                     const identifier = `${lang.id}-${index}`;
-                                    const isDone = recordings[identifier];
+                                    const isDone = !!recordings[identifier];
+                                    const isCurrentlyRecordingThis = isRecording === identifier;
+
                                     return (
                                         <li key={identifier} className="flex items-center justify-between rounded-md border p-3 bg-secondary/30">
                                             <span className="text-foreground">{phrase}</span>
@@ -280,10 +286,10 @@ export default function AdminDashboardPage() {
                                                 <Button 
                                                   variant="outline" 
                                                   size="sm" 
-                                                  onClick={() => isRecording === identifier ? stopRecording() : startRecording(identifier)}
-                                                  disabled={hasPermission === false || (isRecording !== null && isRecording !== identifier) || isFreeRecording}
+                                                  onClick={() => isCurrentlyRecordingThis ? stopRecording() : startRecording(identifier)}
+                                                  disabled={hasPermission === false || (isRecording !== null && !isCurrentlyRecordingThis) || isFreeRecording}
                                                 >
-                                                  {isRecording === identifier ? <><StopCircle className="mr-2" /> Stop</> : <><Mic className="mr-2" /> Record</>}
+                                                  {isCurrentlyRecordingThis ? <><StopCircle className="mr-2" /> Stop</> : <><Mic className="mr-2" /> Record</>}
                                                 </Button>
                                             )}
                                         </li>
@@ -345,5 +351,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-    
