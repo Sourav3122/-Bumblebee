@@ -7,6 +7,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import type { Message } from '@/lib/types';
+import { googleAI } from '@genkit-ai/googleai';
 
 const TextRequestSchema = z.object({
   history: z.array(
@@ -26,6 +27,7 @@ const TextResponseSchema = z.object({
 const textPrompt = ai.definePrompt(
   {
     name: 'textPrompt',
+    model: googleAI.model('gemini-1.5-flash-latest'),
     input: { schema: TextRequestSchema },
     output: { schema: TextResponseSchema },
     prompt: `
