@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   BarChart,
   Bar,
@@ -138,8 +138,12 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     const initialize = async () => {
       await enableFirestorePersistence();
-      const data = await getRecordings();
-      setRecordings(data);
+      try {
+        const data = await getRecordings();
+        setRecordings(data);
+      } catch (error) {
+        console.error("Failed to load initial recordings:", error);
+      }
     };
     
     navigator.mediaDevices.getUserMedia({ audio: true })
@@ -159,7 +163,7 @@ export default function AdminDashboardPage() {
     initialize();
   }, [toast]);
   
-  const startRecording = async (identifier: string, isFreeMode = false) => {
+  const startRecording = useCallback(async (identifier: string, isFreeMode = false) => {
     if (!hasMicPermission) {
          toast({
             variant: "destructive",
@@ -167,12 +171,6 @@ export default function AdminDashboardPage() {
             description: "Cannot start recording without microphone access.",
         });
         return;
-    }
-    
-    if (isFreeMode) {
-      setIsFreeRecording(true);
-    } else {
-      setIsRecording(identifier);
     }
 
     try {
@@ -183,70 +181,104 @@ export default function AdminDashboardPage() {
         mediaRecorderRef.current.ondataavailable = (event) => {
             audioChunksRef.current.push(event.data);
         };
-
-        mediaRecorderRef.current.onstop = async () => {
-            const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-            
-            try {
-              toast({ title: "Uploading...", description: "Your recording is being uploaded." });
-              if (isFreeRecording) {
-                await saveFreeRecording(selectedLanguage, audioBlob);
-              } else if (isRecording) {
-                await saveRecording(selectedLanguage, isRecording, audioBlob);
-              }
-              const updatedRecordings = await getRecordings();
-              setRecordings(updatedRecordings);
-              toast({ title: "Recording Saved!", description: "Your recording has been successfully uploaded and saved."});
-            } catch (error) {
-              console.error("Error saving recording:", error);
-              toast({ variant: "destructive", title: "Upload Failed", description: "Could not save your recording." });
-            } finally {
-              // Clean up stream tracks
-              stream.getTracks().forEach(track => track.stop());
-            }
-        };
+        
+        mediaRecorderRef.current.stream.getTracks().forEach(track => {
+            track.onended = () => {
+                // Handle cases where the user revokes permission mid-recording
+                setIsRecording(null);
+                setIsFreeRecording(false);
+            };
+        });
 
         mediaRecorderRef.current.start();
+        
+        if (isFreeMode) {
+          setIsFreeRecording(true);
+        } else {
+          setIsRecording(identifier);
+        }
 
     } catch (error) {
         console.error("Error starting recording:", error);
-        if (isFreeMode) {
-          setIsFreeRecording(false);
-        } else {
-          setIsRecording(null);
-        }
         toast({
             variant: "destructive",
             title: "Recording Error",
             description: "Could not start audio recording.",
         });
     }
-  };
+  }, [hasMicPermission, toast]);
 
-  const stopRecording = (identifier: string) => {
+  const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
       mediaRecorderRef.current.stop();
+      // Stop all media tracks to release the microphone
+      mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
     }
-    if (identifier === "free_recording") {
-        setIsFreeRecording(false);
-        setFreeRecordingTime(0);
-    } else {
-        setIsRecording(null);
-    }
-  };
+  }, []);
+
+   useEffect(() => {
+    const recorder = mediaRecorderRef.current;
+    if (!recorder) return;
+    
+    const currentPhrase = isRecording;
+    const isFreeModeActive = isFreeRecording;
+
+    const handleStop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        
+        if (audioBlob.size === 0) {
+            console.warn("Empty recording, not saving.");
+            return;
+        }
+
+        try {
+            toast({ title: "Uploading...", description: "Your recording is being uploaded." });
+            let audioUrl = '';
+
+            if (isFreeModeActive) {
+                audioUrl = await saveFreeRecording(selectedLanguage, audioBlob);
+                // Optimistically update UI for free recordings if needed, e.g., show a list
+            } else if (currentPhrase) {
+                audioUrl = await saveRecording(selectedLanguage, currentPhrase, audioBlob);
+                setRecordings(prev => ({
+                  ...prev,
+                  [selectedLanguage]: {
+                    ...prev[selectedLanguage],
+                    [currentPhrase]: audioUrl,
+                  }
+                }));
+            }
+            toast({ title: "Recording Saved!", description: "Your recording has been successfully uploaded and saved."});
+        } catch (error) {
+            console.error("Error saving recording:", error);
+            toast({ variant: "destructive", title: "Upload Failed", description: "Could not save your recording." });
+        } finally {
+            setIsRecording(null);
+            setIsFreeRecording(false);
+        }
+    };
+    
+    recorder.addEventListener("stop", handleStop);
+
+    return () => {
+        recorder.removeEventListener("stop", handleStop);
+    };
+
+   }, [isRecording, isFreeRecording, selectedLanguage, toast]);
   
    useEffect(() => {
     let timer: NodeJS.Timeout;
     if (isFreeRecording && freeRecordingTime < 45) {
       timer = setTimeout(() => setFreeRecordingTime(prev => prev + 1), 1000);
     } else if (isFreeRecording && freeRecordingTime >= 45) {
-      handleFreeRecordStop();
+      stopRecording();
     }
     return () => clearTimeout(timer);
-  }, [isFreeRecording, freeRecordingTime]);
+  }, [isFreeRecording, freeRecordingTime, stopRecording]);
 
   const handleFreeRecordStart = () => {
     startRecording("free_recording", true);
+    setFreeRecordingTime(0);
     toast({
         title: "Free Training Started",
         description: "Recording for 45 seconds... Speak freely.",
@@ -255,7 +287,7 @@ export default function AdminDashboardPage() {
 
   const handleFreeRecordStop = () => {
     if (isFreeRecording) {
-      stopRecording("free_recording");
+      stopRecording();
     }
   };
   
@@ -291,7 +323,7 @@ export default function AdminDashboardPage() {
   };
 
 
-  const completedPhrases = Object.keys(recordings[selectedLanguage] || {}).length;
+  const completedPhrases = Object.keys(recordings[selectedLanguage] || {}).filter(key => !key.startsWith("free_recording_")).length;
   const totalPhrases = trainingData[selectedLanguage].length;
   const completionPercentage = totalPhrases > 0 ? (completedPhrases / totalPhrases) * 100 : 0;
   
@@ -440,7 +472,7 @@ export default function AdminDashboardPage() {
                             <div key={phrase} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
                             <p className="text-sm">{phrase}</p>
                             {isRecording === phrase ? (
-                                <Button size="sm" variant="destructive" onClick={() => stopRecording(phrase)}>
+                                <Button size="sm" variant="destructive" onClick={() => stopRecording()}>
                                     <StopCircle className="mr-2 h-4 w-4" />
                                     Stop
                                 </Button>
@@ -536,3 +568,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    

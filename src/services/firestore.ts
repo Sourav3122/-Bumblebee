@@ -37,7 +37,7 @@ export async function saveRecording(
   language: string,
   phrase: string,
   audioBlob: Blob
-): Promise<void> {
+): Promise<string> {
   const filePath = `recordings/${language}/${USER_ID}/${phrase.replace(/\s+/g, '_')}_${Date.now()}.webm`;
   const audioUrl = await uploadAudio(audioBlob, filePath);
   
@@ -52,12 +52,13 @@ export async function saveRecording(
     },
     { merge: true }
   );
+  return audioUrl;
 }
 
 export async function saveFreeRecording(
   language: string,
   audioBlob: Blob
-): Promise<void> {
+): Promise<string> {
     const recordingId = `free_recording_${Date.now()}`;
     const filePath = `recordings/${language}/${USER_ID}/${recordingId}.webm`;
     const audioUrl = await uploadAudio(audioBlob, filePath);
@@ -68,4 +69,7 @@ export async function saveFreeRecording(
             [recordingId]: audioUrl,
         }
     }, { merge: true });
+    return audioUrl;
 }
+
+    
