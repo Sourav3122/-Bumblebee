@@ -25,22 +25,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  experimental: {
-    serverComponentsExternalPackages: [
-      '@firebase/firestore',
-      '@grpc/grpc-js',
-      'firebase'
-    ]
-  },
-  serverExternalPackages: [
-    '@genkit-ai/googleai',
-    'genkit',
-    'zod',
-    'long',
-    '@grpc/grpc-js',
-    'google-gax',
-    'protobufjs',
-  ],
 };
 
 export default nextConfig;

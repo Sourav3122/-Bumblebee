@@ -3,9 +3,8 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Bot, Fingerprint, LoaderCircle, AudioLines, SendHorizontal, Trash2, Shield } from "lucide-react";
+import { Bot, LoaderCircle, AudioLines, SendHorizontal, Trash2 } from "lucide-react";
 
-import { getAiTextResponse, getAiSpeechResponse } from "@/app/actions";
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -15,7 +14,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import type { Message } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { HealthcareDoodles } from "@/components/healthcare-doodles";
 import { useSpeech } from "@/hooks/use-speech";
@@ -60,73 +58,9 @@ export default function Home() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finalTranscript]);
 
-  const playAudioAndListen = (text: string, language: string) => {
-    return new Promise<void>(async (resolve, reject) => {
-      try {
-        const { audio } = await getAiSpeechResponse(text, language);
-        const audioPlayer = audioRef.current;
-
-        if (audioPlayer) {
-          audioPlayer.src = audio;
-          const onEnded = () => {
-            if (isVoiceMode) {
-              startListening();
-            }
-            audioPlayer.removeEventListener('ended', onEnded);
-            audioPlayer.removeEventListener('error', onError);
-            resolve();
-          };
-          const onError = (e: Event) => {
-            console.error("Audio playback error:", e);
-            if (isVoiceMode) {
-              startListening(); 
-            }
-            audioPlayer.removeEventListener('ended', onEnded);
-            audioPlayer.removeEventListener('error', onError);
-            reject(new Error("Audio playback failed"));
-          };
-
-          audioPlayer.addEventListener('ended', onEnded);
-          audioPlayer.addEventListener('error', onError);
-          
-          audioPlayer.load(); // Required on some browsers to load the new source
-          const playPromise = audioPlayer.play();
-
-          if (playPromise !== undefined) {
-             playPromise.catch(error => {
-                console.error("Audio playback failed:", error);
-                // Fallback to listening if play is rejected
-                onError(new Event('Playback rejection'));
-            });
-          }
-        } else {
-            reject(new Error("Audio element not found"));
-        }
-      } catch (error: any) {
-        console.error("Failed to generate or play audio:", error.message);
-        toast({
-          variant: "destructive",
-          title: "Audio Error",
-          description: "Failed to generate audio. Continuing in text mode.",
-        });
-        if (isVoiceMode) {
-          startListening();
-        }
-        reject(error);
-      }
-    });
-  };
-
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
     if (!trimmedInput || isLoading) return;
-
-    // For mobile browsers, we need to "play" a sound on user interaction.
-    // This allows us to play the real audio later.
-    if (isVoiceMode && audioRef.current) {
-        audioRef.current.play().catch(() => {});
-        audioRef.current.pause();
-    }
 
     const newMessage: Message = { id: Date.now().toString(), role: "user", content: trimmedInput };
     setMessages((prev) => [...prev, newMessage]);
@@ -134,18 +68,14 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-      const aiResponse = await getAiTextResponse(trimmedInput);
+      // AI Response logic removed
       const assistantMessage: Message = {
         id: Date.now().toString(),
         role: "assistant",
-        content: aiResponse.answer,
-        language: aiResponse.language,
+        content: "The backend has been removed. This is a placeholder response.",
+        language: "en-US",
       };
       setMessages((prev) => [...prev, assistantMessage]);
-      
-      if(isVoiceMode) {
-        await playAudioAndListen(aiResponse.answer, aiResponse.language || "en-US");
-      }
 
     } catch (error) {
       console.error("Failed to get AI response:", error);
