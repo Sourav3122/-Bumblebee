@@ -158,17 +158,6 @@ export default function Home() {
                 </TooltipTrigger>
                 <TooltipContent>Clear history</TooltipContent>
               </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" asChild>
-                    <Link href="/admin">
-                      <Shield />
-                      <span className="sr-only">Admin Login</span>
-                    </Link>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Admin Login</TooltipContent>
-              </Tooltip>
             </div>
           </header>
 
