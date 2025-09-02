@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { BumblebeeLogo } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { BookText, CheckCircle2, Languages, Mic, Pause, Save, Play, Headphones, CircleCheck, LoaderCircle } from 'lucide-react';
+import { BookText, CheckCircle2, Languages, Mic, Pause, Save, Play, Headphones, CircleCheck, LoaderCircle, Download } from 'lucide-react';
 import { db, storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { addDoc, collection, getDocs } from 'firebase/firestore';
@@ -453,9 +453,16 @@ export default function AdminDashboardPage() {
                               <p className="text-sm font-medium">{rec.phrase}</p>
                               <p className="text-xs text-muted-foreground uppercase">{rec.language}</p>
                             </div>
-                            <audio controls src={rec.audioUrl} className="w-full sm:w-auto">
-                              Your browser does not support the audio element.
-                            </audio>
+                            <div className="flex items-center gap-2">
+                               <audio controls src={rec.audioUrl} className="w-full sm:w-auto">
+                                Your browser does not support the audio element.
+                              </audio>
+                              <Button asChild variant="outline" size="icon">
+                                <a href={rec.audioUrl} download={`${rec.phraseKey}.wav`}>
+                                  <Download />
+                                </a>
+                              </Button>
+                            </div>
                           </div>
                         ))
                       ) : (
@@ -500,5 +507,3 @@ export default function AdminDashboardPage() {
     </TooltipProvider>
   );
 }
-
-    
