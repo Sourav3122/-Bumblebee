@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -104,22 +103,29 @@ export default function AdminDashboardPage() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
-      mediaRecorderRef.current = new MediaRecorder(stream);
+      
+      const newMediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = newMediaRecorder;
       audioChunksRef.current = [];
 
-      mediaRecorderRef.current.ondataavailable = (event) => {
+      newMediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
 
-      mediaRecorderRef.current.onstop = async () => {
+      newMediaRecorder.onstop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         await saveRecording(audioBlob, phraseKey);
+         if (streamRef.current) {
+          streamRef.current.getTracks().forEach((track) => track.stop());
+          streamRef.current = null;
+        }
       };
-
-      mediaRecorderRef.current.start();
+      
+      newMediaRecorder.start();
       setIsRecording(phraseKey);
+
     } catch (error) {
       console.error('Error starting recording:', error);
        toast({
@@ -133,11 +139,7 @@ export default function AdminDashboardPage() {
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
-      setIsLoading(true); // Set loading state while saving
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
+      setIsLoading(true);
     }
   };
 
@@ -278,7 +280,12 @@ export default function AdminDashboardPage() {
                                         variant={isCurrentRecording ? 'destructive' : 'outline'}
                                         className="w-32"
                                     >
-                                        {isCurrentRecording ? (
+                                        {isLoading && isCurrentRecording ? (
+                                           <>
+                                            <Square className="mr-2 h-4 w-4 animate-pulse" />
+                                            Saving...
+                                           </>
+                                        ) : isCurrentRecording ? (
                                             <>
                                                 <Square className="mr-2 h-4 w-4 animate-pulse" />
                                                 Stop
