@@ -14,7 +14,8 @@ import { BumblebeeLogo } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import Link from 'next/link';
 import { Shield } from 'lucide-react';
-import { enablePersistence, db } from '@/lib/firebase';
+import { enablePersistence } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 
 const languageNames: { [key in Language]: string } = {
   en: 'English',
