@@ -66,8 +66,8 @@ export default function AdminDashboardPage() {
   }, [user, loading, router]);
   
   const startRecording = async (phrase: string) => {
-    if (isRecording || isFreeRecording) {
-      toast({ title: 'Recording in progress', description: 'Please stop the current recording first.' });
+    if (isRecording || isFreeRecording || isUploading) {
+      toast({ title: 'Cannot start new recording', description: 'Please wait for the current action to complete.' });
       return;
     }
   
@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
       mediaRecorderRef.current.onstop = () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         saveRecording(audioBlob, phrase, selectedLanguage);
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach(track => track.stop()); // Stop mic tracks after recording stops
       };
   
       mediaRecorderRef.current.start();
@@ -101,13 +101,13 @@ export default function AdminDashboardPage() {
   const stopRecording = () => {
     if (mediaRecorderRef.current) {
         mediaRecorderRef.current.stop();
-        setIsUploading(true);
         setIsRecording(null);
         setIsFreeRecording(false);
     }
   };
   
   const saveRecording = async (audioBlob: Blob, phrase: string, language: Language) => {
+    setIsUploading(true);
     try {
       const storagePath = `voice-recordings/${language}/${new Date().toISOString()}.webm`;
       const storageRef = ref(storage, storagePath);
@@ -243,7 +243,7 @@ export default function AdminDashboardPage() {
                          {isFreeRecording ? <Square className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}
                          {isFreeRecording ? 'Stop Recording' : 'Start Recording'}
                       </Button>
-                       {isUploading && (isRecording === null) && (
+                       {isUploading && (
                         <div className="flex items-center text-sm text-muted-foreground">
                             <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
                             <span>Saving...</span>
@@ -274,3 +274,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    
