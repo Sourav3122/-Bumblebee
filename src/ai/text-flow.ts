@@ -8,6 +8,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import type { Message } from '@/lib/types';
 import { googleAI } from '@genkit-ai/googleai';
+import { franc } from 'franc-min';
 
 const TextRequestSchema = z.object({
   history: z.array(
@@ -17,6 +18,7 @@ const TextRequestSchema = z.object({
     })
   ),
   query: z.string(),
+  language: z.string().describe('The BCP-47 code for the language of the query.'),
 });
 
 const TextResponseSchema = z.object({
@@ -43,7 +45,8 @@ When a user describes their symptoms, you should:
 5.  **Recommend Next Steps**: Advise the user on appropriate next steps. This could be simple home care (e.g., "You might try resting and drinking more water"), or recommending they see a doctor.
 6.  **Crucial Safety Net**: If the user mentions any "red flag" symptoms (e.g., chest pain, difficulty breathing, sudden severe headache, numbness on one side), you MUST immediately and clearly advise them to call 911 or their local emergency number.
 
-Always maintain a supportive and empathetic tone. Identify the language of your response.
+The user is communicating in the language with the BCP-47 code: {{language}}.
+You MUST respond in the same language. Your response must also identify the BCP-47 language code you are using.
 
 Here is the chat history:
 {{#each history}}
@@ -68,9 +71,15 @@ export const textFlow = ai.defineFlow(
     outputSchema: TextResponseSchema,
   },
   async ({ query, history }) => {
+    // Detect the language of the query.
+    // We default to 'und' (undetermined) if the language can't be detected from a short string.
+    // The model is smart enough to figure it out in most cases.
+    const language = franc(query, { minLength: 1 });
+    
     const response = await textPrompt({
       query,
       history: history.map((m) => ({ role: m.role, content: m.content })),
+      language,
     });
     return response.output!;
   }
