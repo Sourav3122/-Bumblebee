@@ -74,7 +74,7 @@ export default function Home() {
       };
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isVoiceMode]);
+  }, [isVoiceMode, startListening]);
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
