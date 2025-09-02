@@ -137,30 +137,17 @@ export default function AdminDashboardPage() {
   const fetchRecordings = async () => {
     try {
       const querySnapshot = await getDocs(collection(db, "voiceRecordings"));
-      const recordingsData = await Promise.all(
-        querySnapshot.docs.map(async (doc) => {
+      const recordingsData = querySnapshot.docs.map(doc => {
           const data = doc.data();
-          if (!data.storagePath) {
-             console.warn(`Document ${doc.id} is missing storagePath.`);
-             return null;
-          }
-          try {
-            const audioUrl = await getDownloadURL(ref(storage, data.storagePath));
-            return {
-              id: doc.id,
-              phrase: data.phrase,
-              language: data.language,
-              audioUrl,
-              phraseKey: data.phraseKey,
-            };
-          } catch (urlError) {
-             console.error(`Failed to get download URL for ${data.storagePath}`, urlError);
-             return null;
-          }
-        })
-      );
-      
-      setSavedRecordings(recordingsData.filter((rec): rec is SavedRecording => rec !== null));
+          return {
+            id: doc.id,
+            phrase: data.phrase,
+            language: data.language,
+            audioUrl: '', // Will be fetched on demand if needed
+            phraseKey: data.phraseKey,
+          };
+      });
+      setSavedRecordings(recordingsData);
     } catch (error) {
       console.error("Error fetching recordings:", error);
       toast({ variant: "destructive", title: "Error", description: "Could not fetch saved recordings." });
@@ -297,6 +284,8 @@ export default function AdminDashboardPage() {
       return savedRecordings.some(rec => rec.phraseKey === phraseKey);
   }
 
+  const totalPhrases = Object.values(trainingData).reduce((acc, phrases) => acc + phrases.length, 0);
+
   return (
     <TooltipProvider>
       <div className="flex min-h-screen flex-col bg-background">
@@ -326,7 +315,7 @@ export default function AdminDashboardPage() {
                     <BookText className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{Object.values(trainingData).reduce((acc, phrases) => acc + phrases.length, 0)}</div>
+                    <div className="text-2xl font-bold">{totalPhrases}</div>
                     <p className="text-xs text-muted-foreground">Across all languages</p>
                   </CardContent>
                 </Card>
@@ -437,52 +426,11 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-             <section>
-              <h3 className="text-2xl font-semibold mb-4">Saved Recordings</h3>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Review and Replay</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ScrollArea className="h-[300px]">
-                    <div className="space-y-4">
-                      {savedRecordings.length > 0 ? (
-                        savedRecordings.map((rec) => (
-                          <div key={rec.id} className="flex flex-col sm:flex-row items-center justify-between p-3 bg-muted/50 rounded-lg gap-4">
-                            <div className="flex-1">
-                              <p className="text-sm font-medium">{rec.phrase}</p>
-                              <p className="text-xs text-muted-foreground uppercase">{rec.language}</p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                               <audio controls src={rec.audioUrl} className="w-full sm:w-auto">
-                                Your browser does not support the audio element.
-                              </audio>
-                              <Button asChild variant="outline" size="icon">
-                                <a href={rec.audioUrl} download={`${rec.phraseKey}.wav`}>
-                                  <Download />
-                                </a>
-                              </Button>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="flex flex-col items-center justify-center text-center text-muted-foreground p-8">
-                           <Headphones className="h-10 w-10 mb-4" />
-                          <p>No recordings saved yet.</p>
-                          <p className="text-xs">Start by recording some phrases above.</p>
-                        </div>
-                      )}
-                    </div>
-                  </ScrollArea>
-                </CardContent>
-              </Card>
-            </section>
-
             <section>
               <h3 className="text-2xl font-semibold mb-4">Training Analytics</h3>
               <Card>
                 <CardHeader>
-                  <CardTitle>Accuracy by Language</CardTitle>
+                  <CardTitle>Accuracy by Language (Sample Data)</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="h-[300px]">
