@@ -69,6 +69,7 @@ export default function AdminDashboardPage() {
   const [isLoading, setIsLoading] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
   const { toast } = useToast();
 
   const totalPhrases = Object.values(trainingData).flat().length;
@@ -99,20 +100,22 @@ export default function AdminDashboardPage() {
   }, []);
 
   const startRecording = async (phraseKey: string) => {
-    if (isRecording) return;
+    if (isRecording || isLoading) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
       mediaRecorderRef.current = new MediaRecorder(stream);
       audioChunksRef.current = [];
 
       mediaRecorderRef.current.ondataavailable = (event) => {
-        audioChunksRef.current.push(event.data);
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
       };
 
       mediaRecorderRef.current.onstop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         await saveRecording(audioBlob, phraseKey);
-        stream.getTracks().forEach((track) => track.stop());
       };
 
       mediaRecorderRef.current.start();
@@ -130,16 +133,20 @@ export default function AdminDashboardPage() {
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
-      setIsLoading(true);
+      setIsLoading(true); // Set loading state while saving
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
     }
   };
 
   const saveRecording = async (audioBlob: Blob, phraseKey: string) => {
-    setIsLoading(true);
     const phrase = trainingData[selectedLanguage].find(p => p.key === phraseKey);
     if (!phrase) {
         toast({ variant: 'destructive', title: 'Error', description: 'Phrase not found.' });
         setIsLoading(false);
+        setIsRecording(null);
         return;
     }
 
