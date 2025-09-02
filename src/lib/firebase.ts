@@ -6,7 +6,7 @@ const firebaseConfig = {
   projectId: 'bumblebee-t641f',
   appId: '1:642671282649:web:bec5b3a2b723e15cc571c8',
   storageBucket: 'bumblebee-t641f.firebasestorage.app',
-  apiKey: process.env.FIREBASE_API_KEY,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: 'bumblebee-t641f.firebaseapp.com',
   measurementId: '',
   messagingSenderId: '642671282649',
