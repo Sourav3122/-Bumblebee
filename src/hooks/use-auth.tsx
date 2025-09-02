@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, User, createUserWithEmailAndPassword } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, User } from 'firebase/auth';
 import { app } from '@/lib/firebase'; // Ensure you have this export from your firebase config
 
 const auth = getAuth(app);
@@ -38,22 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
     }
     
-    try {
-        await signInWithEmailAndPassword(auth, 'admin-placeholder@bumblebee.com', 'fakepassword123');
-    } catch (e) {
-        if ((e as any).code === 'auth/user-not-found' || (e as any).code === 'auth/invalid-credential') {
-            try {
-                await createUserWithEmailAndPassword(auth, 'admin-placeholder@bumblebee.com', 'fakepassword123');
-            } catch(createErr) {
-                console.error("Failed to create placeholder user:", createErr);
-                return false;
-            }
-        } else {
-             console.error("Login failed:", e);
-             return false;
-        }
-    }
-
+    // For this simple case, we don't need to actually sign in to firebase auth.
+    // We can just mock the user session.
     setUser({ uid: 'admin-uid-placeholder' } as User);
     sessionStorage.setItem('bumblebee-admin', 'true');
     return true;
