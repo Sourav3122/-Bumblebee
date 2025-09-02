@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, pass: string): Promise<boolean> => {
     // This is a placeholder for actual admin password validation.
-    if (pass !== 'bumblebee-admin-password') {
+    if (pass !== 'admin123') {
         return false;
     }
     
