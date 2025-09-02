@@ -302,7 +302,7 @@ export default function AdminDashboardPage() {
               <CardHeader>
                 <CardTitle>Training Analytics</CardTitle>
                 <CardDescription>Accuracy by language.</CardDescription>
-              </Header>
+              </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={250}>
                   <BarChart data={analytics}>
