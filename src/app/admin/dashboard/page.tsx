@@ -51,7 +51,12 @@ const trainingData: Record<Language, string[]> = {
     'My throat is sore.',
     'I have a rash on my arm.',
     'What are the emergency room procedures?',
-    'Can you explain this medical bill to me?'
+    'Can you explain this medical bill to me?',
+    'I am allergic to penicillin.',
+    'How often should I take this pill?',
+    'Do I need to fast for this procedure?',
+    'What does this diagnosis mean?',
+    'Can you recommend a specialist?'
   ],
   Spanish: [
     'Hola, ¿cómo estás?',
@@ -86,7 +91,12 @@ const trainingData: Record<Language, string[]> = {
     'Me duele la garganta.',
     'Tengo una erupción en el brazo.',
     '¿Cuáles son los procedimientos de la sala de emergencias?',
-    '¿Puede explicarme esta factura médica?'
+    '¿Puede explicarme esta factura médica?',
+    'Soy alérgico a la penicilina.',
+    '¿Con qué frecuencia debo tomar esta pastilla?',
+    '¿Necesito ayunar para este procedimiento?',
+    '¿Qué significa este diagnóstico?',
+    '¿Puede recomendarme un especialista?'
   ],
   Hindi: [
     'नमस्ते, आप कैसे हैं?',
@@ -121,7 +131,12 @@ const trainingData: Record<Language, string[]> = {
     'मेरे गले में खराश है।',
     'मेरी बांह पर एक दाने है।',
     'आपातकालीन कक्ष की प्रक्रियाएं क्या हैं?',
-    'क्या आप मुझे यह मेडिकल बिल समझा सकते हैं?'
+    'क्या आप मुझे यह मेडिकल बिल समझा सकते हैं?',
+    'मुझे पेनिसिलिन से एलर्जी है।',
+    'मुझे यह गोली कितनी बार लेनी चाहिए?',
+    'क्या मुझे इस प्रक्रिया के लिए उपवास करने की आवश्यकता है?',
+    'इस निदान का क्या मतलब है?',
+    'क्या आप किसी विशेषज्ञ की सिफारिश कर सकते हैं?'
   ],
   French: [
     'Bonjour, comment ça va?',
@@ -156,7 +171,12 @@ const trainingData: Record<Language, string[]> = {
     'J\'ai mal à la gorge.',
     'J\'ai une éruption cutanée sur le bras.',
     'Quelles sont les procédures des urgences?',
-    'Pouvez-vous m\'expliquer cette facture médicale?'
+    'Pouvez-vous m\'expliquer cette facture médicale?',
+    'Je suis allergique à la pénicilline.',
+    'À quelle fréquence dois-je prendre ce comprimé?',
+    'Dois-je jeûner pour cette procédure?',
+    'Que signifie ce diagnostic?',
+    'Pouvez-vous me recommander un spécialiste?'
   ],
   'Haitian Creole': [
     'Bonjou, koman ou ye?',
@@ -191,7 +211,12 @@ const trainingData: Record<Language, string[]> = {
     'Gòj mwen fè m mal.',
     'Mwen gen yon gratèl sou bra m.',
     'Ki pwosedi sal ijans yo ye?',
-    'Èske ou ka eksplike m fakti medikal sa a?'
+    'Èske ou ka eksplike m fakti medikal sa a?',
+    'Mwen fè alèji ak penisilin.',
+    'Konbyen fwa mwen ta dwe pran grenn sa a?',
+    'Èske mwen bezwen fè jèn pou pwosedi sa a?',
+    'Kisa dyagnostik sa a vle di?',
+    'Èske ou ka rekòmande yon espesyalis?'
   ],
 };
 
@@ -256,7 +281,7 @@ export default function AdminDashboardPage() {
       setAnalyticsData(data);
     };
 
-    if (completedPhrases.length > 0) {
+    if (completedPhrases.length > 0 || Object.keys(trainingData).length > 0) {
       calculateAnalytics();
     }
   }, [completedPhrases]);
@@ -334,7 +359,7 @@ export default function AdminDashboardPage() {
                     silenceStartTime = Date.now();
                 } else if (Date.now() - silenceStartTime > MIN_SILENCE_DURATION) {
                     stopRecording();
-                    silenceStartTime = null;
+                    silenceStartTime = null; // Reset for next recording
                     hasSpoken = false;
                 }
             }
@@ -440,7 +465,7 @@ export default function AdminDashboardPage() {
   }
 
   const totalPhrases = trainingData[selectedLanguage].length;
-  const completedCount = completedPhrases.filter(p => trainingData[selectedLanguage].includes(p)).length;
+  const completedCount = trainingData[selectedLanguage].filter(p => completedPhrases.includes(p)).length;
 
   const allLanguagesPhrasesCount = Object.values(trainingData).reduce((acc, phrases) => acc + phrases.length, 0);
   const allLanguagesCompletedCount = completedPhrases.length;
@@ -570,5 +595,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-    
