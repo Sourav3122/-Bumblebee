@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { db, storage } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
+import { Progress } from '@/components/ui/progress';
 
 type Language = 'English' | 'Hindi' | 'Spanish' | 'French' | 'Haitian Creole';
 
@@ -45,7 +46,12 @@ const trainingData: Record<Language, string[]> = {
     'What time is my appointment?',
     'I have a headache.',
     'My back hurts.',
-    'I need to see a doctor.'
+    'I need to see a doctor.',
+    'I am experiencing shortness of breath.',
+    'My throat is sore.',
+    'I have a rash on my arm.',
+    'What are the emergency room procedures?',
+    'Can you explain this medical bill to me?'
   ],
   Spanish: [
     'Hola, ¿cómo estás?',
@@ -75,7 +81,12 @@ const trainingData: Record<Language, string[]> = {
     '¿A qué hora es mi cita?',
     'Tengo dolor de cabeza.',
     'Me duele la espalda.',
-    'Necesito ver a un médico.'
+    'Necesito ver a un médico.',
+    'Estoy experimentando falta de aliento.',
+    'Me duele la garganta.',
+    'Tengo una erupción en el brazo.',
+    '¿Cuáles son los procedimientos de la sala de emergencias?',
+    '¿Puede explicarme esta factura médica?'
   ],
   Hindi: [
     'नमस्ते, आप कैसे हैं?',
@@ -105,7 +116,12 @@ const trainingData: Record<Language, string[]> = {
     'मेरी नियुक्ति किस समय है?',
     'मेरे सिर में दर्द है।',
     'मेरी पीठ में दर्द है।',
-    'मुझे डॉक्टर को दिखाना है।'
+    'मुझे डॉक्टर को दिखाना है।',
+    'मुझे सांस लेने में तकलीफ हो रही है।',
+    'मेरे गले में खराश है।',
+    'मेरी बांह पर एक दाने है।',
+    'आपातकालीन कक्ष की प्रक्रियाएं क्या हैं?',
+    'क्या आप मुझे यह मेडिकल बिल समझा सकते हैं?'
   ],
   French: [
     'Bonjour, comment ça va?',
@@ -135,7 +151,12 @@ const trainingData: Record<Language, string[]> = {
     'À quelle heure est mon rendez-vous?',
     'J\'ai mal à la tête.',
     'J\'ai mal au dos.',
-    'Je dois voir un médecin.'
+    'Je dois voir un médecin.',
+    'Je ressens un essoufflement.',
+    'J\'ai mal à la gorge.',
+    'J\'ai une éruption cutanée sur le bras.',
+    'Quelles sont les procédures des urgences?',
+    'Pouvez-vous m\'expliquer cette facture médicale?'
   ],
   'Haitian Creole': [
     'Bonjou, koman ou ye?',
@@ -165,18 +186,20 @@ const trainingData: Record<Language, string[]> = {
     'A ki lè randevou mwen an ye?',
     'Mwen gen yon tèt fè mal.',
     'Do m fè m mal.',
-    'Mwen bezwen wè yon doktè.'
+    'Mwen bezwen wè yon doktè.',
+    'Mwen santi souf mwen kout.',
+    'Gòj mwen fè m mal.',
+    'Mwen gen yon gratèl sou bra m.',
+    'Ki pwosedi sal ijans yo ye?',
+    'Èske ou ka eksplike m fakti medikal sa a?'
   ],
 };
 
 
-const analyticsData = [
-    { name: 'English', accuracy: 92 },
-    { name: 'Spanish', accuracy: 88 },
-    { name: 'Hindi', accuracy: 85 },
-    { name: 'French', accuracy: 90 },
-    { name: 'Haitian Creole', accuracy: 82 },
-];
+type AnalyticsData = {
+  name: Language;
+  progress: number;
+};
 
 export default function AdminDashboardPage() {
   const { user, loading } = useAuth();
@@ -188,6 +211,7 @@ export default function AdminDashboardPage() {
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
+  const [analyticsData, setAnalyticsData] = useState<AnalyticsData[]>([]);
 
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -216,6 +240,26 @@ export default function AdminDashboardPage() {
       fetchCompletedPhrases();
     }
   }, [user, loading, router, fetchCompletedPhrases]);
+
+  useEffect(() => {
+    const calculateAnalytics = () => {
+      const data: AnalyticsData[] = Object.keys(trainingData).map(lang => {
+        const language = lang as Language;
+        const total = trainingData[language].length;
+        if (total === 0) {
+          return { name: language, progress: 0 };
+        }
+        const completed = trainingData[language].filter(phrase => completedPhrases.includes(phrase)).length;
+        const progress = Math.round((completed / total) * 100);
+        return { name: language, progress };
+      });
+      setAnalyticsData(data);
+    };
+
+    if (completedPhrases.length > 0) {
+      calculateAnalytics();
+    }
+  }, [completedPhrases]);
 
   const stopMediaStream = useCallback(() => {
     if (mediaStream) {
@@ -398,6 +442,11 @@ export default function AdminDashboardPage() {
   const totalPhrases = trainingData[selectedLanguage].length;
   const completedCount = completedPhrases.filter(p => trainingData[selectedLanguage].includes(p)).length;
 
+  const allLanguagesPhrasesCount = Object.values(trainingData).reduce((acc, phrases) => acc + phrases.length, 0);
+  const allLanguagesCompletedCount = completedPhrases.length;
+  const overallProgress = allLanguagesPhrasesCount > 0 ? Math.round((allLanguagesCompletedCount / allLanguagesPhrasesCount) * 100) : 0;
+
+
   return (
     <div className="min-h-screen bg-secondary/30">
       <header className="bg-background shadow-sm">
@@ -415,7 +464,7 @@ export default function AdminDashboardPage() {
                 <BookUser className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{totalPhrases}</div>
+                <div className="text-2xl font-bold">{allLanguagesPhrasesCount}</div>
               </CardContent>
             </Card>
             <Card>
@@ -424,16 +473,17 @@ export default function AdminDashboardPage() {
                 <CheckCircle className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{completedCount} / {totalPhrases}</div>
+                <div className="text-2xl font-bold">{allLanguagesCompletedCount} / {allLanguagesPhrasesCount}</div>
+                <Progress value={overallProgress} className="mt-2 h-2" />
               </CardContent>
             </Card>
              <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Accuracy</CardTitle>
+                <CardTitle className="text-sm font-medium">Overall Progress</CardTitle>
                 <BarChart className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">N/A</div>
+                <div className="text-2xl font-bold">{overallProgress}%</div>
               </CardContent>
             </Card>
              <Card>
@@ -502,13 +552,13 @@ export default function AdminDashboardPage() {
                 <CardTitle>Training Analytics</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="mb-4 text-sm text-muted-foreground">Accuracy by Language</p>
+                <p className="mb-4 text-sm text-muted-foreground">Progress by Language</p>
                 <div className="h-60 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <RechartsBarChart data={analyticsData}>
                             <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
                             <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}%`} />
-                            <Bar dataKey="accuracy" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="progress" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                         </RechartsBarChart>
                     </ResponsiveContainer>
                 </div>
