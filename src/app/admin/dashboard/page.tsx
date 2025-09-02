@@ -13,9 +13,10 @@ import { useToast } from '@/hooks/use-toast';
 import { BumblebeeLogo } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { BookText, CheckCircle2, Languages, Mic, MicOff, Pause, Play, Save } from 'lucide-react';
-import { storage } from '@/lib/firebase';
+import { BookText, CheckCircle2, Languages, Mic, Pause, Save } from 'lucide-react';
+import { db, storage } from '@/lib/firebase';
 import { ref, uploadBytes } from 'firebase/storage';
+import { addDoc, collection } from 'firebase/firestore';
 
 const trainingData = {
   en: [
@@ -127,7 +128,9 @@ export default function AdminDashboardPage() {
 
       mediaRecorderRef.current.onstop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
-        saveRecording(audioBlob, phraseKey);
+        const [lang, index] = phraseKey.split('-');
+        const phrase = trainingData[lang as keyof typeof trainingData][parseInt(index, 10)];
+        saveRecording(audioBlob, phraseKey, lang, phrase);
         stream.getTracks().forEach(track => track.stop());
       };
       
@@ -189,7 +192,7 @@ export default function AdminDashboardPage() {
       setIsFreeRecording(false);
       
       const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
-      saveRecording(audioBlob, `free-mode-${new Date().toISOString()}`);
+      saveRecording(audioBlob, `free-mode-${new Date().toISOString()}`, 'free-mode');
       
       if (freeRecordingTimerRef.current) {
         clearInterval(freeRecordingTimerRef.current);
@@ -198,14 +201,24 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const saveRecording = async (audioBlob: Blob, phraseKey: string) => {
+  const saveRecording = async (audioBlob: Blob, phraseKey: string, language: string, phrase?: string) => {
     toast({ title: 'Saving...', description: `Uploading recording for "${phraseKey}".` });
+    const storagePath = `voice-training/${phraseKey}.wav`;
+    const storageRef = ref(storage, storagePath);
     try {
-      const storageRef = ref(storage, `voice-training/${phraseKey}.wav`);
       await uploadBytes(storageRef, audioBlob);
-      toast({ title: 'Success!', description: `Recording saved successfully for "${phraseKey}".` });
+      
+      await addDoc(collection(db, "voiceRecordings"), {
+        storagePath,
+        language,
+        phraseKey,
+        phrase: phrase || 'free-form',
+        createdAt: new Date(),
+      });
+
+      toast({ title: 'Success!', description: `Recording and metadata saved for "${phraseKey}".` });
     } catch (error) {
-      console.error("Error uploading file:", error);
+      console.error("Error uploading file or metadata:", error);
       toast({ variant: 'destructive', title: 'Upload Failed', description: 'There was an error saving your recording.' });
     }
   };
