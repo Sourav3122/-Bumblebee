@@ -4,7 +4,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { BarChart, BookUser, CheckCircle, Languages, LoaderCircle, Mic, Square } from 'lucide-react';
-import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { addDoc, collection, getDocs } from 'firebase/firestore';
 import { ref, uploadBytes } from 'firebase/storage';
 import { useAuth } from '@/hooks/use-auth.tsx';
@@ -56,7 +55,12 @@ const trainingData: Record<Language, string[]> = {
     'How often should I take this pill?',
     'Do I need to fast for this procedure?',
     'What does this diagnosis mean?',
-    'Can you recommend a specialist?'
+    'Can you recommend a specialist?',
+    'I feel a lump in my throat.',
+    'My ears are ringing.',
+    'I have a history of heart disease.',
+    'Can you explain the results of my lab tests?',
+    'I need a referral to a dermatologist.'
   ],
   Spanish: [
     'Hola, ¿cómo estás?',
@@ -96,7 +100,12 @@ const trainingData: Record<Language, string[]> = {
     '¿Con qué frecuencia debo tomar esta pastilla?',
     '¿Necesito ayunar para este procedimiento?',
     '¿Qué significa este diagnóstico?',
-    '¿Puede recomendarme un especialista?'
+    '¿Puede recomendarme un especialista?',
+    'Siento un nudo en la garganta.',
+    'Me zumban los oídos.',
+    'Tengo antecedentes de enfermedades cardíacas.',
+    '¿Puede explicarme los resultados de mis análisis de laboratorio?',
+    'Necesito una remisión a un dermatólogo.'
   ],
   Hindi: [
     'नमस्ते, आप कैसे हैं?',
@@ -136,7 +145,12 @@ const trainingData: Record<Language, string[]> = {
     'मुझे यह गोली कितनी बार लेनी चाहिए?',
     'क्या मुझे इस प्रक्रिया के लिए उपवास करने की आवश्यकता है?',
     'इस निदान का क्या मतलब है?',
-    'क्या आप किसी विशेषज्ञ की सिफारिश कर सकते हैं?'
+    'क्या आप किसी विशेषज्ञ की सिफारिश कर सकते हैं?',
+    'मुझे गले में एक गांठ महसूस होती है।',
+    'मेरे कान बज रहे हैं।',
+    'मेरा हृदय रोग का इतिहास है।',
+    'क्या आप मेरे लैब टेस्ट के परिणाम समझा सकते हैं?',
+    'मुझे त्वचा विशेषज्ञ के पास रेफरल चाहिए।'
   ],
   French: [
     'Bonjour, comment ça va?',
@@ -176,7 +190,12 @@ const trainingData: Record<Language, string[]> = {
     'À quelle fréquence dois-je prendre ce comprimé?',
     'Dois-je jeûner pour cette procédure?',
     'Que signifie ce diagnostic?',
-    'Pouvez-vous me recommander un spécialiste?'
+    'Pouvez-vous me recommander un spécialiste?',
+    'Je sens une boule dans ma gorge.',
+    'Mes oreilles bourdonnent.',
+    'J\'ai des antécédents de maladie cardiaque.',
+    'Pouvez-vous m\'expliquer les résultats de mes tests de laboratoire?',
+    'J\'ai besoin d\'une référence chez un dermatologue.'
   ],
   'Haitian Creole': [
     'Bonjou, koman ou ye?',
@@ -216,14 +235,13 @@ const trainingData: Record<Language, string[]> = {
     'Konbyen fwa mwen ta dwe pran grenn sa a?',
     'Èske mwen bezwen fè jèn pou pwosedi sa a?',
     'Kisa dyagnostik sa a vle di?',
-    'Èske ou ka rekòmande yon espesyalis?'
+    'Èske ou ka rekòmande yon espesyalis?',
+    'Mwen santi yon boul nan gòj mwen.',
+    'Zòrèy mwen ap kònen.',
+    'Mwen gen yon istwa maladi kè.',
+    'Èske ou ka eksplike rezilta tès laboratwa mwen yo?',
+    'Mwen bezwen yon referans kay yon dèrmatolog.'
   ],
-};
-
-
-type AnalyticsData = {
-  name: Language;
-  progress: number;
 };
 
 export default function AdminDashboardPage() {
@@ -236,7 +254,6 @@ export default function AdminDashboardPage() {
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
-  const [analyticsData, setAnalyticsData] = useState<AnalyticsData[]>([]);
 
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -265,26 +282,6 @@ export default function AdminDashboardPage() {
       fetchCompletedPhrases();
     }
   }, [user, loading, router, fetchCompletedPhrases]);
-
-  useEffect(() => {
-    const calculateAnalytics = () => {
-      const data: AnalyticsData[] = Object.keys(trainingData).map(lang => {
-        const language = lang as Language;
-        const total = trainingData[language].length;
-        if (total === 0) {
-          return { name: language, progress: 0 };
-        }
-        const completed = trainingData[language].filter(phrase => completedPhrases.includes(phrase)).length;
-        const progress = Math.round((completed / total) * 100);
-        return { name: language, progress };
-      });
-      setAnalyticsData(data);
-    };
-
-    if (completedPhrases.length > 0 || Object.keys(trainingData).length > 0) {
-      calculateAnalytics();
-    }
-  }, [completedPhrases]);
 
   const stopMediaStream = useCallback(() => {
     if (mediaStream) {
@@ -464,9 +461,6 @@ export default function AdminDashboardPage() {
     );
   }
 
-  const totalPhrases = trainingData[selectedLanguage].length;
-  const completedCount = trainingData[selectedLanguage].filter(p => completedPhrases.includes(p)).length;
-
   const allLanguagesPhrasesCount = Object.values(trainingData).reduce((acc, phrases) => acc + phrases.length, 0);
   const allLanguagesCompletedCount = completedPhrases.length;
   const overallProgress = allLanguagesPhrasesCount > 0 ? Math.round((allLanguagesCompletedCount / allLanguagesPhrasesCount) * 100) : 0;
@@ -523,8 +517,8 @@ export default function AdminDashboardPage() {
           </div>
         </section>
 
-        <section id="training" className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+        <section id="training" className="mt-8">
+          <div>
              <Card>
                 <CardHeader>
                   <CardTitle>Keyword Training</CardTitle>
@@ -570,25 +564,6 @@ export default function AdminDashboardPage() {
                    )}
                 </CardContent>
              </Card>
-          </div>
-          <div className="space-y-8">
-             <Card>
-              <CardHeader>
-                <CardTitle>Training Analytics</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="mb-4 text-sm text-muted-foreground">Progress by Language</p>
-                <div className="h-60 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <RechartsBarChart data={analyticsData}>
-                            <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                            <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}%`} />
-                            <Bar dataKey="progress" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                        </RechartsBarChart>
-                    </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </section>
       </main>
