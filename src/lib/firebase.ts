@@ -4,16 +4,13 @@ import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
 import { getStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
-// IMPORTANT: Replace this with your own Firebase project configuration!
-// To get this, go to the Firebase Console, create a project, add a web app,
-// and you will be provided with this configuration object.
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY", // <--- REPLACE
-  authDomain: "YOUR_AUTH_DOMAIN", // <--- REPLACE
-  projectId: "YOUR_PROJECT_ID", // <--- REPLACE
-  storageBucket: "YOUR_STORAGE_BUCKET", // <--- REPLACE
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID", // <--- REPLACE
-  appId: "YOUR_APP_ID" // <--- REPLACE
+  "projectId": "bumblebee-t641f",
+  "appId": "1:642671282649:web:bec5b3a2b723e15cc571c8",
+  "storageBucket": "bumblebee-t641f.firebasestorage.app",
+  "apiKey": "AIzaSyDnDHsfW_2-7tIDPnDMDjyfS1BKWBRocls",
+  "authDomain": "bumblebee-t641f.firebaseapp.com",
+  "messagingSenderId": "642671282649"
 };
 
 // Initialize Firebase
