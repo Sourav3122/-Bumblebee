@@ -30,7 +30,12 @@ const trainingData: Record<Language, string[]> = {
     'I think I sprained my ankle.',
     'How do I check my blood pressure?',
     'What are the signs of a stroke?',
-    'I have a persistent cough.'
+    'I have a persistent cough.',
+    'I am having an allergic reaction.',
+    'Where is the nearest pharmacy?',
+    'What is the dosage for this tablet?',
+    'I feel nauseous and have a stomach ache.',
+    'My vision is blurry.'
   ],
   Spanish: [
     'Hola, ¿cómo estás?',
@@ -45,7 +50,12 @@ const trainingData: Record<Language, string[]> = {
     'Creo que me torcí el tobillo.',
     '¿Cómo me mido la presión arterial?',
     '¿Cuáles son las señales de un derrame cerebral?',
-    'Tengo una tos persistente.'
+    'Tengo una tos persistente.',
+    'Estoy teniendo una reacción alérgica.',
+    '¿Dónde está la farmacia más cercana?',
+    '¿Cuál es la dosis para esta tableta?',
+    'Siento náuseas y tengo dolor de estómago.',
+    'Mi visión es borrosa.'
   ],
   Hindi: [
     'नमस्ते, आप कैसे हैं?',
@@ -60,7 +70,12 @@ const trainingData: Record<Language, string[]> = {
     'मुझे लगता है कि मेरी टखने में मोच आ गई है।',
     'मैं अपना रक्तचाप कैसे जांचूं?',
     'स्ट्रोक के लक्षण क्या हैं?',
-    'मुझे लगातार खांसी हो रही है।'
+    'मुझे लगातार खांसी हो रही है।',
+    'मुझे एलर्जी की प्रतिक्रिया हो रही है।',
+    'सबसे नजदीकी फार्मेसी कहाँ है?',
+    'इस टैबलेट की खुराक क्या है?',
+    'मुझे मतली आ रही है और पेट में दर्द है।',
+    'मेरी दृष्टि धुंधली है।'
   ],
   French: [
     'Bonjour, comment ça va?',
@@ -75,7 +90,12 @@ const trainingData: Record<Language, string[]> = {
     "Je pense que je me suis foulé la cheville.",
     'Comment puis-je vérifier ma tension artérielle?',
     "Quels sont les signes d'un AVC?",
-    "J'ai une toux persistante."
+    "J'ai une toux persistante.",
+    'Je fais une réaction allergique.',
+    'Où se trouve la pharmacie la plus proche?',
+    'Quelle est la posologie pour ce comprimé?',
+    'Je me sens nauséeux et j’ai mal au ventre.',
+    'Ma vision est floue.'
   ],
   'Haitian Creole': [
     'Bonjou, koman ou ye?',
@@ -90,7 +110,12 @@ const trainingData: Record<Language, string[]> = {
     'Mwen panse mwen te foule cheviy mwen.',
     'Kouman pou mwen tcheke tansyon mwen?',
     'Ki siy yon konjesyon serebral?',
-    'Mwen gen yon tous ki pèsistan.'
+    'Mwen gen yon tous ki pèsistan.',
+    'Mwen fè yon reyaksyon alèjik.',
+    'Kote famasi ki pi pre a?',
+    'Ki dòz pou grenn sa a?',
+    'Mwen santi kè m anvi vomi e mwen gen yon doulè nan vant.',
+    'Vizyon mwen an twoub.'
   ],
 };
 
@@ -239,7 +264,7 @@ export default function AdminDashboardPage() {
       mediaRecorderRef.current.onstop = async () => {
         setIsUploading(true);
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-
+        
         try {
             if (audioBlob.size === 0) {
                 toast({ variant: 'destructive', title: 'Empty Recording', description: 'No audio was detected.' });
@@ -392,14 +417,18 @@ export default function AdminDashboardPage() {
                   {trainingData[selectedLanguage].map((phrase) => (
                     <div key={phrase} className="flex items-center justify-between rounded-lg border p-3">
                       <p className="flex-1">{phrase}</p>
-                      <Button
-                        size="icon"
-                        variant={isRecording === phrase ? 'destructive' : 'outline'}
-                        onClick={() => (isRecording === phrase ? stopRecording() : startRecording(phrase))}
-                        disabled={isUploading || (isRecording !== null && isRecording !== phrase)}
-                      >
-                         {isRecording === phrase ? <Square className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
-                      </Button>
+                      {completedPhrases.includes(phrase) ? (
+                         <CheckCircle className="h-5 w-5 text-green-500" />
+                      ) : (
+                        <Button
+                          size="icon"
+                          variant={isRecording === phrase ? 'destructive' : 'outline'}
+                          onClick={() => (isRecording === phrase ? stopRecording() : startRecording(phrase))}
+                          disabled={isUploading || (isRecording !== null && isRecording !== phrase)}
+                        >
+                           {isRecording === phrase ? <Square className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
+                        </Button>
+                      )}
                     </div>
                   ))}
                    {isUploading && (
@@ -435,5 +464,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-    
