@@ -13,6 +13,7 @@ const firebaseConfig = {
   "messagingSenderId": "642671282649"
 };
 
+
 // Initialize Firebase
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const db = getFirestore(app);
@@ -20,23 +21,23 @@ const storage = getStorage(app);
 
 let persistenceEnabled = false;
 
-export function enablePersistence(db: Firestore): Promise<void> {
+export async function enablePersistence(db: Firestore): Promise<void> {
   if (persistenceEnabled) {
-    return Promise.resolve();
+    return;
   }
-
-  return enableIndexedDbPersistence(db)
-    .then(() => {
-      persistenceEnabled = true;
-      console.log("Firestore persistence enabled.");
-    })
-    .catch((err: any) => {
-      if (err.code == 'failed-precondition') {
-        console.warn('Firestore persistence failed: Multiple tabs open');
-      } else if (err.code == 'unimplemented') {
-        console.warn('Firestore persistence failed: Browser does not support it');
-      }
-    });
+  try {
+    await enableIndexedDbPersistence(db);
+    persistenceEnabled = true;
+    console.log("Firestore persistence enabled.");
+  } catch (err: any) {
+    if (err.code === 'failed-precondition') {
+      console.warn('Firestore persistence failed: Multiple tabs open. This is a normal behavior.');
+    } else if (err.code === 'unimplemented') {
+      console.warn('Firestore persistence failed: Browser does not support it.');
+    } else {
+        console.error("Firestore persistence error:", err);
+    }
+  }
 }
 
 export { db, storage };

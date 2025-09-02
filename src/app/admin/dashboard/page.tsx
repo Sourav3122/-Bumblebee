@@ -36,21 +36,16 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     async function initialize() {
-      await enablePersistence(db);
-      fetchData();
-    }
-
-    async function fetchData() {
-      setIsLoading(true);
       try {
+        await enablePersistence(db);
         const data = await getTrainingData();
         setTrainingData(data);
       } catch (error) {
-        console.error("Error fetching training data:", error);
+        console.error("Error initializing app:", error);
         toast({
           variant: 'destructive',
-          title: 'Error',
-          description: 'Failed to load training data. Please refresh the page.',
+          title: 'Initialization Error',
+          description: 'Failed to load app data. Please refresh the page.',
         });
       } finally {
         setIsLoading(false);
