@@ -59,6 +59,23 @@ export default function Home() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finalTranscript]);
+  
+  const handleAudioEnd = () => {
+    if (isVoiceMode) {
+      startListening();
+    }
+  };
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.addEventListener('ended', handleAudioEnd);
+      return () => {
+        audio.removeEventListener('ended', handleAudioEnd);
+      };
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVoiceMode, startListening]);
 
   const handleSendMessage = async (messageContent: string) => {
     const trimmedInput = messageContent.trim();
