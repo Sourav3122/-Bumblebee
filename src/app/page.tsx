@@ -3,7 +3,7 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Bot, LoaderCircle, AudioLines, SendHorizontal, Trash2 } from "lucide-react";
+import { Bot, LoaderCircle, AudioLines, SendHorizontal, Trash2, Shield } from "lucide-react";
 
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
@@ -19,7 +19,6 @@ import { HealthcareDoodles } from "@/components/healthcare-doodles";
 import { useSpeech } from "@/hooks/use-speech";
 import { getAiTextResponse, getAiSpeechResponse } from "./actions";
 import Link from "next/link";
-import { Shield } from "lucide-react";
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -71,7 +70,7 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-      const response = await getAiTextResponse(trimmedInput, messages);
+      const response = await getAiTextResponse({ query: trimmedInput, history: messages });
 
       const assistantMessage: Message = {
         id: Date.now().toString(),
@@ -148,6 +147,17 @@ export default function Home() {
               <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">Bumblebee</h1>
             </div>
             <div className="flex items-center gap-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" asChild>
+                    <Link href="/admin">
+                      <Shield />
+                      <span className="sr-only">Admin</span>
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Admin</TooltipContent>
+              </Tooltip>
               <ThemeSwitcher />
               <Tooltip>
                 <TooltipTrigger asChild>
