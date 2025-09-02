@@ -179,7 +179,7 @@ export default function Home() {
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon">
+                  <Button variant="ghost">
                     Admin
                   </Button>
                 </TooltipTrigger>
