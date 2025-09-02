@@ -17,11 +17,56 @@ import { useToast } from '@/hooks/use-toast';
 type Language = 'English' | 'Hindi' | 'Spanish' | 'French' | 'Haitian Creole';
 
 const trainingData: Record<Language, string[]> = {
-  English: ['Hello, how are you?', 'I need help with my medication.', 'What are the symptoms of the flu?'],
-  Spanish: ['Hola, ¿cómo estás?', 'Necesito ayuda con mi medicación.', '¿Cuáles son los síntomas de la gripe?'],
-  Hindi: ['नमस्ते, आप कैसे हैं?', 'मुझे अपनी दवा के लिए मदद चाहिए।', 'फ्लू के लक्षण क्या हैं?'],
-  French: ["Bonjour, comment ça va?", "J'ai besoin d'aide avec mes médicaments.", "Quels sont les symptômes de la grippe?"],
-  'Haitian Creole': ['Bonjou, koman ou ye?', 'Mwen bezwen èd ak medikaman mwen.', 'Ki sentòm grip la?'],
+  English: [
+    'Hello, how are you?',
+    'I need help with my medication.',
+    'What are the symptoms of the flu?',
+    'I have a sharp pain in my chest.',
+    'What are the side effects of this medicine?',
+    'I feel dizzy and lightheaded.',
+    'My child has a high fever.',
+    'Can you schedule an appointment for me?',
+  ],
+  Spanish: [
+    'Hola, ¿cómo estás?',
+    'Necesito ayuda con mi medicación.',
+    '¿Cuáles son los síntomas de la gripe?',
+    'Tengo un dolor agudo en el pecho.',
+    '¿Cuáles son los efectos secundarios de este medicamento?',
+    'Me siento mareado y aturdido.',
+    'Mi hijo tiene fiebre alta.',
+    '¿Puede programarme una cita?',
+  ],
+  Hindi: [
+    'नमस्ते, आप कैसे हैं?',
+    'मुझे अपनी दवा के लिए मदद चाहिए।',
+    'फ्लू के लक्षण क्या हैं?',
+    'मेरे सीने में तेज दर्द है।',
+    'इस दवा के दुष्प्रभाव क्या हैं?',
+    'मुझे चक्कर और हल्कापन महसूस हो रहा है।',
+    'मेरे बच्चे को तेज बुखार है।',
+    'क्या आप मेरे लिए अपॉइंटमेंट शेड्यूल कर सकते हैं?',
+  ],
+  French: [
+    'Bonjour, comment ça va?',
+    "J'ai besoin d'aide avec mes médicaments.",
+    'Quels sont les symptômes de la grippe?',
+    "J'ai une douleur vive dans la poitrine.",
+    'Quels sont les effets secondaires de ce médicament?',
+    'Je me sens étourdi et j’ai la tête qui tourne.',
+    'Mon enfant a une forte fièvre.',
+    'Pouvez-vous me fixer un rendez-vous?',
+  ],
+  'Haitian Creole': [
+    'Bonjou, koman ou ye?',
+    'Mwen bezwen èd ak medikaman mwen.',
+    'Ki sentòm grip la?',
+    'Mwen gen yon gwo doulè nan pwatrin mwen.',
+    'Ki efè segondè medikaman sa a genyen?',
+    'Mwen santi tèt mwen ap vire.',
+    'Pitit mwen an gen yon gwo lafyèv.',
+    'Èske ou ka pran yon randevou pou mwen?',
+  ],
 };
 
 const analyticsData = [
@@ -72,7 +117,7 @@ export default function AdminDashboardPage() {
   
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorderRef.current = new MediaRecorder(stream);
+      mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'audio/webm' });
       audioChunksRef.current = [];
   
       mediaRecorderRef.current.ondataavailable = (event) => {
@@ -81,13 +126,16 @@ export default function AdminDashboardPage() {
   
       mediaRecorderRef.current.onstop = async () => {
         setIsUploading(true);
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        
         try {
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
           await saveRecording(audioBlob, phrase, selectedLanguage);
+        } catch (error) {
+            console.error("Error during save process:", error);
+            toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save the recording.' });
         } finally {
-          stream.getTracks().forEach(track => track.stop());
-          setIsUploading(false);
+            stream.getTracks().forEach(track => track.stop());
+            setIsUploading(false);
+            setIsRecording(null);
         }
       };
   
@@ -103,7 +151,6 @@ export default function AdminDashboardPage() {
   const stopRecording = () => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         mediaRecorderRef.current.stop();
-        setIsRecording(null);
     }
   };
   
@@ -132,6 +179,7 @@ export default function AdminDashboardPage() {
     } catch (error) {
       console.error('Error saving recording:', error);
       toast({ variant: 'destructive', title: 'Upload Failed', description: 'There was an error saving your recording.' });
+      throw error; // Re-throw to be caught in the onstop handler
     }
   };
 
