@@ -70,7 +70,7 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-      const response = await getAiTextResponse({ query: trimmedInput, history: messages });
+      const response = await getAiTextResponse(trimmedInput, messages);
 
       const assistantMessage: Message = {
         id: Date.now().toString(),
