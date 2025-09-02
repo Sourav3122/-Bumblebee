@@ -31,8 +31,7 @@ export default function Home() {
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
-  const lastAssistantMessage = messages.filter(m => m.role === 'assistant').pop();
-  const { isListening, transcript, finalTranscript, startListening, stopListening, isSpeechSupported } = useSpeech(lastAssistantMessage?.language || 'en-US');
+  const { isListening, transcript, finalTranscript, startListening, stopListening, isSpeechSupported } = useSpeech('en-US');
   
   useEffect(() => {
     setIsMounted(true);
