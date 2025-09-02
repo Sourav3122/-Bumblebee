@@ -1,9 +1,11 @@
+
 import type { Metadata } from 'next';
 import { Manrope, Source_Sans_3 } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
+import { AuthProvider } from '@/hooks/use-auth.tsx';
 
 const sourceSans = Source_Sans_3({ subsets: ['latin'], variable: '--font-sans' });
 const manrope = Manrope({
@@ -33,10 +35,12 @@ export default function RootLayout({
         />
       </head>
       <body className={cn('font-body antialiased', sourceSans.className, manrope.variable)}>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          {children}
-          <Toaster />
-        </ThemeProvider>
+        <AuthProvider>
+          <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+            {children}
+            <Toaster />
+          </ThemeProvider>
+        </AuthProvider>
       </body>
     </html>
   );
