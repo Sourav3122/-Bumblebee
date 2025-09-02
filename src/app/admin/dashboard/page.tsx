@@ -114,6 +114,26 @@ export default function AdminDashboardPage() {
   const { toast } = useToast();
   const { startListening, stopListening, finalTranscript, isSpeaking, resetTranscript } = useSpeech(activeLang);
 
+  const fetchRecordings = async () => {
+    try {
+      const querySnapshot = await getDocs(collection(db, "voiceRecordings"));
+      const recordingsData = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            phrase: data.phrase,
+            language: data.language,
+            audioUrl: '', // Not needed for stats
+            phraseKey: data.phraseKey,
+          };
+      });
+      setSavedRecordings(recordingsData);
+    } catch (error) {
+      console.error("Error fetching recordings:", error);
+      toast({ variant: "destructive", title: "Error", description: "Could not fetch saved recordings." });
+    }
+  };
+
   useEffect(() => {
     setIsMounted(true);
     const isAdmin = localStorage.getItem('isAdminAuthenticated');
@@ -125,7 +145,6 @@ export default function AdminDashboardPage() {
   }, [router]);
   
   useEffect(() => {
-    // This effect handles auto-stopping the recording when the user stops speaking.
     if (isRecording && !isSpeaking && finalTranscript) {
        stopRecording();
        resetTranscript();
@@ -134,34 +153,13 @@ export default function AdminDashboardPage() {
   }, [isSpeaking, finalTranscript, isRecording, resetTranscript]);
 
 
-  const fetchRecordings = async () => {
-    try {
-      const querySnapshot = await getDocs(collection(db, "voiceRecordings"));
-      const recordingsData = querySnapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            phrase: data.phrase,
-            language: data.language,
-            audioUrl: '', // Will be fetched on demand if needed
-            phraseKey: data.phraseKey,
-          };
-      });
-      setSavedRecordings(recordingsData);
-    } catch (error) {
-      console.error("Error fetching recordings:", error);
-      toast({ variant: "destructive", title: "Error", description: "Could not fetch saved recordings." });
-    }
-  };
-
-
   const handleLogout = () => {
     localStorage.removeItem('isAdminAuthenticated');
     router.push('/admin');
   };
 
   const startRecording = async (phraseKey: string) => {
-    if(isRecording) return; // Prevent multiple recordings at once
+    if(isRecording) return; 
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -176,13 +174,13 @@ export default function AdminDashboardPage() {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
         const [lang, index] = phraseKey.split('-');
         const phrase = trainingData[lang as keyof typeof trainingData][parseInt(index, 10)];
-        saveRecording(audioBlob, phrase, lang, phraseKey);
+        await saveRecording(audioBlob, phrase, lang, phraseKey);
         stream.getTracks().forEach(track => track.stop());
       };
       
       mediaRecorderRef.current.start();
       setIsRecording(phraseKey);
-      startListening(); // Start speech recognition
+      startListening(); 
     } catch (err) {
       console.error("Error starting recording:", err);
       toast({ variant: 'destructive', title: 'Error', description: 'Could not start recording. Please check microphone permissions.' });
@@ -234,13 +232,13 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const quickSaveFreeRecording = () => {
+  const quickSaveFreeRecording = async () => {
     if (mediaRecorderRef.current && isFreeRecording) {
       mediaRecorderRef.current.stop();
       setIsFreeRecording(false);
       
       const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
-      saveRecording(audioBlob, 'free-form', 'free-mode', `free-mode-${new Date().toISOString()}`);
+      await saveRecording(audioBlob, 'free-form', 'free-mode', `free-mode-${new Date().toISOString()}`);
       
       if (freeRecordingTimerRef.current) {
         clearInterval(freeRecordingTimerRef.current);
@@ -269,7 +267,7 @@ export default function AdminDashboardPage() {
       });
 
       toast({ title: 'Success!', description: `Recording and metadata saved for "${phraseKey}".` });
-      fetchRecordings(); // Refresh the list of recordings
+      await fetchRecordings();
     } catch (error) {
       console.error("Error uploading file or metadata:", error);
       toast({ variant: 'destructive', title: 'Upload Failed', description: 'There was an error saving your recording.' });
@@ -455,3 +453,5 @@ export default function AdminDashboardPage() {
     </TooltipProvider>
   );
 }
+
+    
