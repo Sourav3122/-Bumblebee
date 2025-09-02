@@ -3,20 +3,10 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BumblebeeLogo } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { TooltipProvider } from '@/components/ui/tooltip';
-
-const sampleData = [
-  { name: 'Headache', count: 45 },
-  { name: 'Fever', count: 32 },
-  { name: 'Cough', count: 67 },
-  { name: 'Fatigue', count: 51 },
-  { name: 'Sore Throat', count: 28 },
-];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -57,31 +47,7 @@ export default function AdminDashboardPage() {
 
         <main className="flex-1 p-4 md:p-8">
           <div className="container mx-auto">
-            <h2 className="mb-6 text-2xl font-semibold">Symptom-Checker Statistics</h2>
-            <Card>
-              <CardHeader>
-                <CardTitle>Commonly Reported Symptoms</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[400px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={sampleData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" />
-                      <YAxis />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'hsl(var(--background))',
-                          borderColor: 'hsl(var(--border))',
-                        }}
-                      />
-                      <Legend />
-                      <Bar dataKey="count" fill="hsl(var(--primary))" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
+            {/* The symptom checker statistics section has been removed. */}
           </div>
         </main>
       </div>
