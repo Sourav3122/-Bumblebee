@@ -73,8 +73,12 @@ export const textFlow = ai.defineFlow(
   async ({ query, history }) => {
     // Detect the language of the query.
     // We default to 'und' (undetermined) if the language can't be detected from a short string.
-    // The model is smart enough to figure it out in most cases.
-    const language = franc(query, { minLength: 1 });
+    let language = franc(query, { minLength: 1 });
+
+    // If franc detects english, we'll be more specific for the TTS service.
+    if (language === 'eng') {
+      language = 'en-US';
+    }
     
     const response = await textPrompt({
       query,
