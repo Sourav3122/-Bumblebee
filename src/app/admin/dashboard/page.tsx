@@ -14,8 +14,8 @@ import { BumblebeeLogo } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import Link from 'next/link';
 import { Shield } from 'lucide-react';
-import { enablePersistence } from '@/lib/firebase';
 import { db } from '@/lib/firebase';
+import { enableIndexedDbPersistence } from 'firebase/firestore';
 
 const languageNames: { [key in Language]: string } = {
   en: 'English',
@@ -24,6 +24,8 @@ const languageNames: { [key in Language]: string } = {
   fr: 'French',
   ht: 'Haitian Creole',
 };
+
+let persistenceEnabled = false;
 
 export default function AdminDashboardPage() {
   const [trainingData, setTrainingData] = useState<TrainingData | null>(null);
@@ -36,16 +38,32 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     async function initialize() {
+      setIsLoading(true);
+      if (!persistenceEnabled) {
+        try {
+          await enableIndexedDbPersistence(db);
+          persistenceEnabled = true;
+          console.log("Firestore persistence enabled.");
+        } catch (err: any) {
+          if (err.code === 'failed-precondition') {
+            console.warn('Firestore persistence failed: Multiple tabs open. This is a normal behavior.');
+          } else if (err.code === 'unimplemented') {
+            console.warn('Firestore persistence failed: Browser does not support it.');
+          } else {
+            console.error("Firestore persistence error:", err);
+          }
+        }
+      }
+      
       try {
-        await enablePersistence(db);
         const data = await getTrainingData();
         setTrainingData(data);
       } catch (error) {
-        console.error("Error initializing app:", error);
+        console.error("Error loading training data:", error);
         toast({
           variant: 'destructive',
-          title: 'Initialization Error',
-          description: 'Failed to load app data. Please refresh the page.',
+          title: 'Data Error',
+          description: 'Failed to load training data. Please refresh the page.',
         });
       } finally {
         setIsLoading(false);
