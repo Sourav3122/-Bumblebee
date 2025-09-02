@@ -1,7 +1,4 @@
-
-'use server';
-
-import { db, storage, enablePersistence } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
 import { collection, getDocs, doc, setDoc, getDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { v4 as uuidv4 } from 'uuid';
@@ -56,20 +53,17 @@ const defaultPhrases: Omit<Phrase, 'id' | 'recorded'>[] = [
   { text: "Mèsi.", language: "ht" },
 ];
 
-// This function will run on the server to get or initialize training data
 export async function getTrainingData(): Promise<TrainingData> {
-  await enablePersistence(db);
   const trainingDocRef = doc(db, 'training', 'phrases');
   const docSnap = await getDoc(trainingDocRef);
 
   if (docSnap.exists()) {
     return docSnap.data() as TrainingData;
   } else {
-    // Document doesn't exist, so we initialize it
     console.log("Initializing training data in Firestore...");
     const initialPhrases: Phrase[] = defaultPhrases.map(p => ({
         ...p,
-        id: `${p.language}-${uuidv4()}`, // Give each a unique ID
+        id: `${p.language}-${uuidv4()}`,
         recorded: false,
     }));
     
@@ -80,7 +74,6 @@ export async function getTrainingData(): Promise<TrainingData> {
 }
 
 export async function saveRecording(audioBlob: Blob, language: Language, phraseText: string, phraseId: string): Promise<void> {
-    await enablePersistence(db);
     if (!audioBlob) {
       throw new Error("Audio blob is missing.");
     }
@@ -88,11 +81,9 @@ export async function saveRecording(audioBlob: Blob, language: Language, phraseT
     const recordingId = uuidv4();
     const storageRef = ref(storage, `recordings/${language}/${recordingId}.webm`);
   
-    // Upload the audio file
     const snapshot = await uploadBytes(storageRef, audioBlob);
     const downloadURL = await getDownloadURL(snapshot.ref);
   
-    // Save metadata to Firestore
     const recordingDocRef = doc(db, 'recordings', recordingId);
     await setDoc(recordingDocRef, {
       id: recordingId,
@@ -103,7 +94,6 @@ export async function saveRecording(audioBlob: Blob, language: Language, phraseT
       createdAt: new Date(),
     });
   
-    // If it's a phrase from the list (not freeform), update its 'recorded' status
     if (phraseId !== 'free') {
       const trainingDocRef = doc(db, 'training', 'phrases');
       const docSnap = await getDoc(trainingDocRef);
@@ -115,4 +105,4 @@ export async function saveRecording(audioBlob: Blob, language: Language, phraseT
         await setDoc(trainingDocRef, { phrases: updatedPhrases });
       }
     }
-  }
+}

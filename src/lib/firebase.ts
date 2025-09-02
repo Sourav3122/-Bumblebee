@@ -24,9 +24,11 @@ export function enablePersistence(db: Firestore): Promise<void> {
   if (persistenceEnabled) {
     return Promise.resolve();
   }
+
   return enableIndexedDbPersistence(db)
     .then(() => {
       persistenceEnabled = true;
+      console.log("Firestore persistence enabled.");
     })
     .catch((err: any) => {
       if (err.code == 'failed-precondition') {
@@ -36,6 +38,5 @@ export function enablePersistence(db: Firestore): Promise<void> {
       }
     });
 }
-
 
 export { db, storage };

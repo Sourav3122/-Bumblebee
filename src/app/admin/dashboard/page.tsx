@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
@@ -15,6 +14,7 @@ import { BumblebeeLogo } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import Link from 'next/link';
 import { Shield } from 'lucide-react';
+import { enablePersistence, db } from '@/lib/firebase';
 
 const languageNames: { [key in Language]: string } = {
   en: 'English',
@@ -34,7 +34,13 @@ export default function AdminDashboardPage() {
   const { toast } = useToast();
 
   useEffect(() => {
+    async function initialize() {
+      await enablePersistence(db);
+      fetchData();
+    }
+
     async function fetchData() {
+      setIsLoading(true);
       try {
         const data = await getTrainingData();
         setTrainingData(data);
@@ -49,13 +55,14 @@ export default function AdminDashboardPage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    
+    initialize();
   }, [toast]);
 
   const handleStartRecording = (phraseId: string) => {
     navigator.mediaDevices.getUserMedia({ audio: true })
       .then(stream => {
-        const mediaRecorder = new MediaRecorder(stream);
+        const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
         mediaRecorderRef.current = mediaRecorder;
         audioChunksRef.current = [];
         
@@ -68,21 +75,25 @@ export default function AdminDashboardPage() {
           const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
           try {
             const currentPhrase = trainingData?.phrases.find(p => p.id === phraseId);
-            if (currentPhrase) {
-              await saveRecording(audioBlob, currentPhrase.language, currentPhrase.text, phraseId === 'free' ? 'free_form' : phraseId);
-              
-              // Optimistic UI update
+            const isFreeform = phraseId === 'free';
+            const phraseText = isFreeform ? 'free_form' : currentPhrase?.text || '';
+            const language = isFreeform ? 'en' : currentPhrase?.language || 'en';
+
+            await saveRecording(audioBlob, language, phraseText, phraseId);
+            
+            if (!isFreeform) {
               setTrainingData(prevData => {
                 if (!prevData) return null;
                 const newPhrases = prevData.phrases.map(p => p.id === phraseId ? { ...p, recorded: true } : p);
                 return { ...prevData, phrases: newPhrases };
               });
-
-              toast({
-                title: 'Recording Saved',
-                description: 'Your recording has been successfully saved.',
-              });
             }
+
+            toast({
+              title: 'Recording Saved',
+              description: 'Your recording has been successfully saved.',
+            });
+            
           } catch (error) {
             console.error("Error saving recording:", error);
             toast({
@@ -92,7 +103,6 @@ export default function AdminDashboardPage() {
             });
           } finally {
             setIsUploading(null);
-             // Clean up media stream tracks
             stream.getTracks().forEach(track => track.stop());
           }
         };
@@ -291,7 +301,7 @@ export default function AdminDashboardPage() {
               <CardHeader>
                 <CardTitle>Training Analytics</CardTitle>
                 <CardDescription>Accuracy by language.</CardDescription>
-              </CardHeader>
+              </Header>
               <CardContent>
                 <ResponsiveContainer width="100%" height={250}>
                   <BarChart data={analytics}>
