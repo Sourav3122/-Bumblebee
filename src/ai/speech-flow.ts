@@ -55,8 +55,8 @@ export const speechFlow = ai.defineFlow(
         speechConfig: {
           voiceConfig: {
             prebuiltVoiceConfig: { voiceName: 'Algenib' },
-            languageCode: language,
           },
+          languageCode: language,
         },
       },
       prompt: text,
