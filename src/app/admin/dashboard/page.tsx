@@ -13,10 +13,11 @@ import { useToast } from '@/hooks/use-toast';
 import { BumblebeeLogo } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { BookText, CheckCircle2, Languages, Mic, Pause, Save, Play, Headphones } from 'lucide-react';
+import { BookText, CheckCircle2, Languages, Mic, Pause, Save, Play, Headphones, CircleCheck, LoaderCircle } from 'lucide-react';
 import { db, storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { addDoc, collection, getDocs } from 'firebase/firestore';
+import { useSpeech } from '@/hooks/use-speech';
 
 const trainingData = {
   en: [
@@ -94,6 +95,7 @@ interface SavedRecording {
   phrase: string;
   language: string;
   audioUrl: string;
+  phraseKey: string;
 }
 
 export default function AdminDashboardPage() {
@@ -103,12 +105,14 @@ export default function AdminDashboardPage() {
   const [isFreeRecording, setIsFreeRecording] = useState(false);
   const [freeRecordingTime, setFreeRecordingTime] = useState(0);
   const [savedRecordings, setSavedRecordings] = useState<SavedRecording[]>([]);
+  const [activeLang, setActiveLang] = useState('en');
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const freeRecordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   
   const { toast } = useToast();
+  const { startListening, stopListening, finalTranscript, isSpeaking, resetTranscript } = useSpeech(activeLang);
 
   useEffect(() => {
     setIsMounted(true);
@@ -119,6 +123,16 @@ export default function AdminDashboardPage() {
       fetchRecordings();
     }
   }, [router]);
+  
+  useEffect(() => {
+    // This effect handles auto-stopping the recording when the user stops speaking.
+    if (isRecording && !isSpeaking && finalTranscript) {
+       stopRecording();
+       resetTranscript();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSpeaking, finalTranscript, isRecording, resetTranscript]);
+
 
   const fetchRecordings = async () => {
     try {
@@ -126,7 +140,6 @@ export default function AdminDashboardPage() {
       const recordingsData: SavedRecording[] = await Promise.all(
         querySnapshot.docs.map(async (doc) => {
           const data = doc.data();
-          // Fallback for older data without a proper storagePath
           if (!data.storagePath) {
              console.warn(`Document ${doc.id} is missing storagePath.`);
              return null;
@@ -137,9 +150,10 @@ export default function AdminDashboardPage() {
             phrase: data.phrase,
             language: data.language,
             audioUrl,
+            phraseKey: data.phraseKey,
           };
         })
-      ).then(results => results.filter(Boolean) as SavedRecording[]); // Filter out nulls
+      ).then(results => results.filter(Boolean) as SavedRecording[]);
       
       setSavedRecordings(recordingsData);
     } catch (error) {
@@ -155,6 +169,8 @@ export default function AdminDashboardPage() {
   };
 
   const startRecording = async (phraseKey: string) => {
+    if(isRecording) return; // Prevent multiple recordings at once
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaRecorderRef.current = new MediaRecorder(stream);
@@ -174,6 +190,7 @@ export default function AdminDashboardPage() {
       
       mediaRecorderRef.current.start();
       setIsRecording(phraseKey);
+      startListening(); // Start speech recognition
     } catch (err) {
       console.error("Error starting recording:", err);
       toast({ variant: 'destructive', title: 'Error', description: 'Could not start recording. Please check microphone permissions.' });
@@ -183,6 +200,7 @@ export default function AdminDashboardPage() {
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
+      stopListening();
       setIsRecording(null);
     }
   };
@@ -269,6 +287,10 @@ export default function AdminDashboardPage() {
   if (!isMounted) {
     return null;
   }
+  
+  const isPhraseRecorded = (phraseKey: string) => {
+      return savedRecordings.some(rec => rec.phraseKey === phraseKey);
+  }
 
   return (
     <TooltipProvider>
@@ -338,7 +360,7 @@ export default function AdminDashboardPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
-                <Tabs defaultValue="en">
+                <Tabs defaultValue="en" onValueChange={setActiveLang}>
                   <TabsList>
                     <TabsTrigger value="en">English</TabsTrigger>
                     <TabsTrigger value="hi">Hindi</TabsTrigger>
@@ -354,15 +376,19 @@ export default function AdminDashboardPage() {
                         <div className="space-y-3">
                           {trainingData[lang].map((phrase, index) => {
                             const phraseKey = `${lang}-${index}`;
+                            const recorded = isPhraseRecorded(phraseKey);
+                            const isCurrentRecording = isRecording === phraseKey;
+                            
                             return (
                               <div key={phraseKey} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                                 <p className="text-sm">{phrase}</p>
                                 <Button 
                                   size="icon" 
-                                  variant={isRecording === phraseKey ? "destructive" : "outline"}
-                                  onClick={() => isRecording === phraseKey ? stopRecording() : startRecording(phraseKey)}
+                                  variant={isCurrentRecording ? "destructive" : recorded ? "ghost" : "outline"}
+                                  onClick={() => isCurrentRecording ? stopRecording() : startRecording(phraseKey)}
+                                  disabled={recorded || (isRecording !== null && !isCurrentRecording)}
                                 >
-                                  {isRecording === phraseKey ? <Pause /> : <Mic />}
+                                  {isCurrentRecording ? <LoaderCircle className="animate-spin" /> : recorded ? <CircleCheck className="text-green-500"/> : <Mic />}
                                 </Button>
                               </div>
                             );
@@ -469,3 +495,5 @@ export default function AdminDashboardPage() {
     </TooltipProvider>
   );
 }
+
+    
