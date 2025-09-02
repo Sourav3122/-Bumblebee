@@ -39,7 +39,7 @@ const trainingData = {
     "क्या आप किसी विशेषज्ञ की सलाह दे सकते हैं?",
     "निकटतम अस्पताल कहाँ है?",
     "इस दवा की खुराक क्या है?",
-    "मैं अपॉइंटमेंट कैसे बुक कर सकता हूं?",
+    "मैं अपॉइंटment कैसे बुक कर सकता हूं?",
     "मेरे बच्चे की बांह पर एक दाने है।",
     "मुझे चक्कर और मतली आ रही है।",
     "मामूली जलने पर मुझे क्या करना चाहिए?"
@@ -94,7 +94,6 @@ interface SavedRecording {
   id: string;
   phrase: string;
   language: string;
-  audioUrl: string;
   phraseKey: string;
 }
 
@@ -123,7 +122,6 @@ export default function AdminDashboardPage() {
             id: doc.id,
             phrase: data.phrase,
             language: data.language,
-            audioUrl: '', // Not needed for stats
             phraseKey: data.phraseKey,
           };
       });
@@ -453,5 +451,3 @@ export default function AdminDashboardPage() {
     </TooltipProvider>
   );
 }
-
-    
