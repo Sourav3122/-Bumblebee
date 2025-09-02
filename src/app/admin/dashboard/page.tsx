@@ -60,7 +60,12 @@ const trainingData: Record<Language, string[]> = {
     'My ears are ringing.',
     'I have a history of heart disease.',
     'Can you explain the results of my lab tests?',
-    'I need a referral to a dermatologist.'
+    'I need a referral to a dermatologist.',
+    'I need a wheelchair.',
+    'How do I use this inhaler?',
+    'What is my blood type?',
+    'Can you call a nurse?',
+    'I need a glass of water.'
   ],
   Spanish: [
     'Hola, ¿cómo estás?',
@@ -105,7 +110,12 @@ const trainingData: Record<Language, string[]> = {
     'Me zumban los oídos.',
     'Tengo antecedentes de enfermedades cardíacas.',
     '¿Puede explicarme los resultados de mis análisis de laboratorio?',
-    'Necesito una remisión a un dermatólogo.'
+    'Necesito una remisión a un dermatólogo.',
+    'Necesito una silla de ruedas.',
+    '¿Cómo uso este inhalador?',
+    '¿Cuál es mi tipo de sangre?',
+    '¿Puede llamar a una enfermera?',
+    'Necesito un vaso de agua.'
   ],
   Hindi: [
     'नमस्ते, आप कैसे हैं?',
@@ -150,7 +160,12 @@ const trainingData: Record<Language, string[]> = {
     'मेरे कान बज रहे हैं।',
     'मेरा हृदय रोग का इतिहास है।',
     'क्या आप मेरे लैब टेस्ट के परिणाम समझा सकते हैं?',
-    'मुझे त्वचा विशेषज्ञ के पास रेफरल चाहिए।'
+    'मुझे त्वचा विशेषज्ञ के पास रेफरल चाहिए।',
+    'मुझे एक व्हीलचेयर चाहिए।',
+    'मैं इस इनहेलर का उपयोग कैसे करूं?',
+    'मेरा ब्लड ग्रुप क्या है?',
+    'क्या आप एक नर्स को बुला सकते हैं?',
+    'मुझे एक गिलास पानी चाहिए।'
   ],
   French: [
     'Bonjour, comment ça va?',
@@ -195,7 +210,12 @@ const trainingData: Record<Language, string[]> = {
     'Mes oreilles bourdonnent.',
     'J\'ai des antécédents de maladie cardiaque.',
     'Pouvez-vous m\'expliquer les résultats de mes tests de laboratoire?',
-    'J\'ai besoin d\'une référence chez un dermatologue.'
+    'J\'ai besoin d\'une référence chez un dermatologue.',
+    'J\'ai besoin d\'un fauteuil roulant.',
+    'Comment utiliser cet inhalateur?',
+    'Quel est mon groupe sanguin?',
+    'Pouvez-vous appeler une infirmière?',
+    'J\'ai besoin d\'un verre d\'eau.'
   ],
   'Haitian Creole': [
     'Bonjou, koman ou ye?',
@@ -240,7 +260,12 @@ const trainingData: Record<Language, string[]> = {
     'Zòrèy mwen ap kònen.',
     'Mwen gen yon istwa maladi kè.',
     'Èske ou ka eksplike rezilta tès laboratwa mwen yo?',
-    'Mwen bezwen yon referans kay yon dèrmatolog.'
+    'Mwen bezwen yon referans kay yon dèrmatolog.',
+    'Mwen bezwen yon chèz woulant.',
+    'Kouman pou mwen itilize inalatè sa a?',
+    'Ki gwoup san mwen ye?',
+    'Èske ou ka rele yon enfimyè?',
+    'Mwen bezwen yon vè dlo.'
   ],
 };
 
@@ -249,20 +274,20 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [selectedLanguage, setSelectedLanguage] = useState<Language>('English');
-  const [completedPhrases, setCompletedPhrases] = useState<string[]>([]);
-  const [isRecording, setIsRecording] = useState<string | null>(null);
+  const [selectedLanguage, setSelectedLanguage] = useState&lt;Language&gt;('English');
+  const [completedPhrases, setCompletedPhrases] = useState&lt;string[]&gt;([]);
+  const [isRecording, setIsRecording] = useState&lt;string | null&gt;(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
-
-
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
-  const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
+  
+  const mediaRecorderRef = useRef&lt;MediaRecorder | null&gt;(null);
+  const mediaStreamRef = useRef&lt;MediaStream | null&gt;(null);
+  const audioChunksRef = useRef&lt;Blob[]&gt;([]);
+  
+  const audioContextRef = useRef&lt;AudioContext | null&gt;(null);
+  const analyserRef = useRef&lt;AnalyserNode | null&gt;(null);
+  const sourceRef = useRef&lt;MediaStreamAudioSourceNode | null&gt;(null);
+  const silenceTimerRef = useRef&lt;NodeJS.Timeout | null&gt;(null);
+  const animationFrameRef = useRef&lt;number | null&gt;(null);
 
   const fetchCompletedPhrases = useCallback(async () => {
     try {
@@ -282,33 +307,33 @@ export default function AdminDashboardPage() {
       fetchCompletedPhrases();
     }
   }, [user, loading, router, fetchCompletedPhrases]);
-
+  
   const stopMediaStream = useCallback(() => {
-    if (mediaStream) {
-        mediaStream.getTracks().forEach(track => track.stop());
-        setMediaStream(null);
+    if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach(track =&gt; track.stop());
+        mediaStreamRef.current = null;
     }
-  }, [mediaStream]);
+  }, []);
 
   const stopVAD = useCallback(() => {
     if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
     }
     if (silenceTimerRef.current) {
-        clearTimeout(silenceTimerRef.current);
-        silenceTimerRef.current = null;
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
     }
     if (sourceRef.current) {
-        sourceRef.current.disconnect();
-        sourceRef.current = null;
+      sourceRef.current.disconnect();
+      sourceRef.current = null;
     }
     if (analyserRef.current) {
-        analyserRef.current = null;
+      analyserRef.current = null;
     }
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close().catch(console.error);
-        audioContextRef.current = null;
+      audioContextRef.current.close().catch(console.error);
+      audioContextRef.current = null;
     }
   }, []);
 
@@ -316,10 +341,8 @@ export default function AdminDashboardPage() {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         mediaRecorderRef.current.stop();
     }
-    stopVAD();
-    stopMediaStream();
-  }, [stopVAD, stopMediaStream]);
-
+    // Cleanup is handled by the onstop event
+  }, []);
 
   const startVAD = useCallback((stream: MediaStream) => {
     if (!stream || !stream.active) return;
@@ -343,80 +366,27 @@ export default function AdminDashboardPage() {
     let hasSpoken = false;
 
     const detect = () => {
-        if (!analyserRef.current) return;
-        analyserRef.current.getByteFrequencyData(dataArray);
-        const average = dataArray.reduce((acc, val) => acc + val, 0) / dataArray.length;
+      if (!analyserRef.current) return;
+      analyserRef.current.getByteFrequencyData(dataArray);
+      const average = dataArray.reduce((acc, val) => acc + val, 0) / dataArray.length;
 
-        if (average > SPEAKING_THRESHOLD) {
-            hasSpoken = true;
-            silenceStartTime = null;
-        } else {
-            if(hasSpoken){
-                if (silenceStartTime === null) {
-                    silenceStartTime = Date.now();
-                } else if (Date.now() - silenceStartTime > MIN_SILENCE_DURATION) {
-                    stopRecording();
-                    silenceStartTime = null; // Reset for next recording
-                    hasSpoken = false;
-                }
-            }
+      if (average &gt; SPEAKING_THRESHOLD) {
+        hasSpoken = true;
+        silenceStartTime = null;
+      } else if (hasSpoken) {
+        if (silenceStartTime === null) {
+          silenceStartTime = Date.now();
+        } else if (Date.now() - silenceStartTime &gt; MIN_SILENCE_DURATION) {
+          stopRecording();
+          silenceStartTime = null;
+          hasSpoken = false;
         }
-        animationFrameRef.current = requestAnimationFrame(detect);
+      }
+      animationFrameRef.current = requestAnimationFrame(detect);
     };
     detect();
   }, [stopRecording]);
 
-  
-  const startRecording = async (phrase: string) => {
-    if (isRecording || isUploading) {
-      toast({ title: 'Cannot start new recording', description: 'Please wait for the current action to complete.' });
-      return;
-    }
-  
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      setMediaStream(stream);
-      mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-      audioChunksRef.current = [];
-      setIsRecording(phrase);
-  
-      mediaRecorderRef.current.ondataavailable = (event) => {
-        if(event.data.size > 0) {
-            audioChunksRef.current.push(event.data);
-        }
-      };
-  
-      mediaRecorderRef.current.onstop = async () => {
-        setIsUploading(true);
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        
-        try {
-            if (audioBlob.size === 0) {
-                toast({ variant: 'destructive', title: 'Empty Recording', description: 'No audio was detected.' });
-                return;
-            }
-            await saveRecording(audioBlob, phrase, selectedLanguage);
-        } catch (error) {
-            console.error("Error during save process:", error);
-            toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save the recording.' });
-        } finally {
-            stopMediaStream();
-            setIsUploading(false);
-            setIsRecording(null);
-            stopVAD();
-        }
-      };
-  
-      mediaRecorderRef.current.start();
-      startVAD(stream);
-
-    } catch (error) {
-      console.error('Error starting recording:', error);
-      toast({ variant: 'destructive', title: 'Microphone Error', description: 'Could not access the microphone.' });
-      setIsRecording(null);
-    }
-  };
-  
   const saveRecording = async (audioBlob: Blob, phrase: string, language: Language) => {
     if (!user) {
       toast({ variant: 'destructive', title: 'Not Authenticated', description: 'You must be logged in to save recordings.' });
@@ -445,128 +415,137 @@ export default function AdminDashboardPage() {
       throw error; // Re-throw to be caught in the onstop handler
     }
   };
+
+  const startRecording = async (phrase: string) => {
+    if (isRecording || isUploading) {
+      toast({ title: 'Cannot start new recording', description: 'Please wait for the current action to complete.' });
+      return;
+    }
+  
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      
+      mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      audioChunksRef.current = [];
+      setIsRecording(phrase);
+  
+      mediaRecorderRef.current.ondataavailable = (event) => {
+        if (event.data.size &gt; 0) {
+            audioChunksRef.current.push(event.data);
+        }
+      };
+  
+      mediaRecorderRef.current.onstop = async () => {
+        setIsUploading(true);
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        
+        try {
+          if (audioBlob.size === 0) {
+            toast({ variant: 'destructive', title: 'Empty Recording', description: 'No audio was detected.' });
+          } else {
+            await saveRecording(audioBlob, phrase, selectedLanguage);
+          }
+        } catch (error) {
+          console.error("Error during save process:", error);
+          toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save the recording.' });
+        } finally {
+          stopVAD();
+          stopMediaStream();
+          setIsUploading(false);
+          setIsRecording(null);
+        }
+      };
+  
+      mediaRecorderRef.current.start();
+      startVAD(stream);
+
+    } catch (error) {
+      console.error('Error starting recording:', error);
+      toast({ variant: 'destructive', title: 'Microphone Error', description: 'Could not access the microphone.' });
+      setIsRecording(null);
+    }
+  };
   
   useEffect(() => {
+    // Cleanup function to stop everything if the component unmounts
     return () => {
-        stopRecording();
+        if (isRecording) {
+            stopRecording();
+        }
+        stopVAD();
+        stopMediaStream();
     }
-  }, [stopRecording]);
-
+  }, [isRecording, stopRecording, stopVAD, stopMediaStream]);
 
   if (loading || !user) {
     return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <LoaderCircle className="h-8 w-8 animate-spin" />
-      </div>
+      &lt;div className="flex h-screen items-center justify-center bg-background"&gt;
+        &lt;LoaderCircle className="h-8 w-8 animate-spin" /&gt;
+      &lt;/div&gt;
     );
   }
 
-  const allLanguagesPhrasesCount = Object.values(trainingData).reduce((acc, phrases) => acc + phrases.length, 0);
-  const allLanguagesCompletedCount = completedPhrases.length;
-  const overallProgress = allLanguagesPhrasesCount > 0 ? Math.round((allLanguagesCompletedCount / allLanguagesPhrasesCount) * 100) : 0;
-
-
   return (
-    <div className="min-h-screen bg-secondary/30">
-      <header className="bg-background shadow-sm">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <h1 className="text-xl font-bold">Bumblebee Voice Training</h1>
-        </div>
-      </header>
-      <main className="container mx-auto p-4 md:p-8">
-        <section id="stats">
-          <h2 className="text-2xl font-semibold mb-4">Training Progress Stats</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Phrases</CardTitle>
-                <BookUser className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{allLanguagesPhrasesCount}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Completed</CardTitle>
-                <CheckCircle className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{allLanguagesCompletedCount} / {allLanguagesPhrasesCount}</div>
-                <Progress value={overallProgress} className="mt-2 h-2" />
-              </CardContent>
-            </Card>
-             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Overall Progress</CardTitle>
-                <BarChart className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{overallProgress}%</div>
-              </CardContent>
-            </Card>
-             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Languages</CardTitle>
-                <Languages className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{Object.keys(trainingData).length}</div>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
-        <section id="training" className="mt-8">
-          <div>
-             <Card>
-                <CardHeader>
-                  <CardTitle>Keyword Training</CardTitle>
-                   <p className="text-sm text-muted-foreground pt-1">
+    &lt;div className="min-h-screen bg-secondary/30"&gt;
+      &lt;header className="bg-background shadow-sm"&gt;
+        &lt;div className="container mx-auto flex h-16 items-center justify-between px-4"&gt;
+          &lt;h1 className="text-xl font-bold"&gt;Bumblebee Voice Training&lt;/h1&gt;
+        &lt;/div&gt;
+      &lt;/header&gt;
+      &lt;main className="container mx-auto p-4 md:p-8"&gt;
+        &lt;section id="training"&gt;
+          &lt;div&gt;
+             &lt;Card&gt;
+                &lt;CardHeader&gt;
+                  &lt;CardTitle&gt;Keyword Training&lt;/CardTitle&gt;
+                   &lt;p className="text-sm text-muted-foreground pt-1"&gt;
                     Click the microphone to start recording. The recording will stop automatically when you finish speaking.
-                   </p>
-                  <div className="mt-4">
-                    <Select value={selectedLanguage} onValueChange={(value: Language) => setSelectedLanguage(value)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a language" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.keys(trainingData).map(lang => (
-                          <SelectItem key={lang} value={lang}>{lang}</SelectItem>
+                   &lt;/p&gt;
+                  &lt;div className="mt-4"&gt;
+                    &lt;Select value={selectedLanguage} onValueChange={(value: Language) =&gt; setSelectedLanguage(value)}&gt;
+                      &lt;SelectTrigger&gt;
+                        &lt;SelectValue placeholder="Select a language" /&gt;
+                      &lt;/SelectTrigger&gt;
+                      &lt;SelectContent&gt;
+                        {Object.keys(trainingData).map(lang =&gt; (
+                          &lt;SelectItem key={lang} value={lang}&gt;{lang}&lt;/SelectItem&gt;
                         ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {trainingData[selectedLanguage].map((phrase) => (
-                    <div key={phrase} className="flex items-center justify-between rounded-lg border p-3">
-                      <p className="flex-1">{phrase}</p>
+                      &lt;/SelectContent&gt;
+                    &lt;/Select&gt;
+                  &lt;/div&gt;
+                &lt;/CardHeader&gt;
+                &lt;CardContent className="space-y-3"&gt;
+                  {trainingData[selectedLanguage].map((phrase) =&gt; (
+                    &lt;div key={phrase} className="flex items-center justify-between rounded-lg border p-3"&gt;
+                      &lt;p className="flex-1"&gt;{phrase}&lt;/p&gt;
                       {completedPhrases.includes(phrase) ? (
-                         <CheckCircle className="h-5 w-5 text-green-500" />
+                         &lt;CheckCircle className="h-5 w-5 text-green-500" /&gt;
                       ) : (
-                        <Button
+                        &lt;Button
                           size="icon"
                           variant={isRecording === phrase ? 'destructive' : 'outline'}
-                          onClick={() => (isRecording === phrase ? stopRecording() : startRecording(phrase))}
+                          onClick={() =&gt; (isRecording === phrase ? stopRecording() : startRecording(phrase))}
                           disabled={isUploading || (isRecording !== null && isRecording !== phrase)}
-                        >
-                           {isRecording === phrase ? <Square className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
-                        </Button>
+                        &gt;
+                           {isRecording === phrase ? &lt;Square className="h-4 w-4 animate-pulse" /&gt; : &lt;Mic className="h-4 w-4" /&gt;}
+                        &lt;/Button&gt;
                       )}
-                    </div>
+                    &lt;/div&gt;
                   ))}
                    {isUploading && (
-                    <div className="flex items-center text-sm text-muted-foreground pt-4">
-                        <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                        <span>Saving...</span>
-                    </div>
+                    &lt;div className="flex items-center text-sm text-muted-foreground pt-4"&gt;
+                        &lt;LoaderCircle className="mr-2 h-4 w-4 animate-spin" /&gt;
+                        &lt;span&gt;Saving...&lt;/span&gt;
+                    &lt;/div&gt;
                    )}
-                </CardContent>
-             </Card>
-          </div>
-        </section>
-      </main>
-    </div>
+                &lt;/CardContent&gt;
+             &lt;/Card&gt;
+          &lt;/div&gt;
+        &lt;/section&gt;
+      &lt;/main&gt;
+    &lt;/div&gt;
   );
 }
+
+    
