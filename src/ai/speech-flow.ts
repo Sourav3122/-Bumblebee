@@ -5,6 +5,11 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import wav from 'wav';
 
+const SpeechRequestSchema = z.object({
+  text: z.string(),
+  language: z.string(),
+});
+
 const SpeechResponseSchema = z.object({
   media: z.string().describe('The base64-encoded audio file.'),
 });
@@ -39,10 +44,10 @@ async function toWav(
 export const speechFlow = ai.defineFlow(
   {
     name: 'speechFlow',
-    inputSchema: z.string(),
+    inputSchema: z.object({ text: z.string(), language: z.string() }),
     outputSchema: SpeechResponseSchema,
   },
-  async (text, language: string) => {
+  async ({ text, language }) => {
     const { media } = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
       config: {

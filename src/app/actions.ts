@@ -16,5 +16,5 @@ export async function getAiSpeechResponse(
   text: string,
   language: string,
 ) {
-  return await speechFlow(text, language);
+  return await speechFlow({ text, language });
 }
