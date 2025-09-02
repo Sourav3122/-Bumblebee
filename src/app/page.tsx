@@ -25,12 +25,13 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [isVoiceMode, setIsVoiceMode] = useState(false);
+  const [currentLanguage, setCurrentLanguage] = useState('en-US');
   
   const audioRef = useRef<HTMLAudioElement>(null);
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
-  const { isListening, transcript, finalTranscript, startListening, stopListening, isSpeechSupported } = useSpeech('en-US');
+  const { isListening, transcript, finalTranscript, startListening, stopListening, isSpeechSupported } = useSpeech(currentLanguage);
   
   useEffect(() => {
     setIsMounted(true);
@@ -86,6 +87,10 @@ export default function Home() {
 
     try {
       const response = await getAiTextResponse(trimmedInput, messages);
+      
+      if(response.language) {
+        setCurrentLanguage(response.language);
+      }
 
       const assistantMessage: Message = {
         id: Date.now().toString(),
