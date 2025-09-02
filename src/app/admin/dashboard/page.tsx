@@ -3,16 +3,15 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { BarChart, BookUser, CheckCircle, Languages, LoaderCircle, Mic, Square } from 'lucide-react';
+import { CheckCircle, LoaderCircle, Mic, Square } from 'lucide-react';
 import { addDoc, collection, getDocs } from 'firebase/firestore';
 import { ref, uploadBytes } from 'firebase/storage';
-import { useAuth } from '@/hooks/use-auth.tsx';
+import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { db, storage } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { Progress } from '@/components/ui/progress';
 
 type Language = 'English' | 'Hindi' | 'Spanish' | 'French' | 'Haitian Creole';
 
@@ -65,7 +64,12 @@ const trainingData: Record<Language, string[]> = {
     'How do I use this inhaler?',
     'What is my blood type?',
     'Can you call a nurse?',
-    'I need a glass of water.'
+    'I need a glass of water.',
+    "Where is the pain located?",
+    "How long have you had these symptoms?",
+    "Are you taking any other medications?",
+    "Do you have any allergies?",
+    "When was your last meal?"
   ],
   Spanish: [
     'Hola, ¿cómo estás?',
@@ -115,7 +119,12 @@ const trainingData: Record<Language, string[]> = {
     '¿Cómo uso este inhalador?',
     '¿Cuál es mi tipo de sangre?',
     '¿Puede llamar a una enfermera?',
-    'Necesito un vaso de agua.'
+    'Necesito un vaso de agua.',
+    "¿Dónde se localiza el dolor?",
+    "¿Cuánto tiempo ha tenido estos síntomas?",
+    "¿Está tomando otros medicamentos?",
+    "¿Tiene alguna alergia?",
+    "¿Cuándo fue su última comida?"
   ],
   Hindi: [
     'नमस्ते, आप कैसे हैं?',
@@ -165,7 +174,12 @@ const trainingData: Record<Language, string[]> = {
     'मैं इस इनहेलर का उपयोग कैसे करूं?',
     'मेरा ब्लड ग्रुप क्या है?',
     'क्या आप एक नर्स को बुला सकते हैं?',
-    'मुझे एक गिलास पानी चाहिए।'
+    'मुझे एक गिलास पानी चाहिए।',
+    "दर्द कहाँ स्थित है?",
+    "आपको ये लक्षण कितने समय से हैं?",
+    "क्या आप कोई अन्य दवा ले रहे हैं?",
+    "क्या आपको कोई एलर्जी है?",
+    "आपने आखिरी बार भोजन कब किया था?"
   ],
   French: [
     'Bonjour, comment ça va?',
@@ -215,7 +229,12 @@ const trainingData: Record<Language, string[]> = {
     'Comment utiliser cet inhalateur?',
     'Quel est mon groupe sanguin?',
     'Pouvez-vous appeler une infirmière?',
-    'J\'ai besoin d\'un verre d\'eau.'
+    'J\'ai besoin d\'un verre d\'eau.',
+    "Où se situe la douleur?",
+    "Depuis combien de temps avez-vous ces symptômes?",
+    "Prenez-vous d'autres médicaments?",
+    "Avez-vous des allergies?",
+    "Quand avez-vous mangé pour la dernière fois?"
   ],
   'Haitian Creole': [
     'Bonjou, koman ou ye?',
@@ -265,7 +284,12 @@ const trainingData: Record<Language, string[]> = {
     'Kouman pou mwen itilize inalatè sa a?',
     'Ki gwoup san mwen ye?',
     'Èske ou ka rele yon enfimyè?',
-    'Mwen bezwen yon vè dlo.'
+    'Mwen bezwen yon vè dlo.',
+    "Kote doulè a ye?",
+    "Depi konbyen tan ou gen sentòm sa yo?",
+    "Èske w ap pran lòt medikaman?",
+    "Èske ou gen nenpòt alèji?",
+    "Kilè ou te manje dènye fwa?"
   ],
 };
 
@@ -274,20 +298,20 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [selectedLanguage, setSelectedLanguage] = useState&lt;Language&gt;('English');
-  const [completedPhrases, setCompletedPhrases] = useState&lt;string[]&gt;([]);
-  const [isRecording, setIsRecording] = useState&lt;string | null&gt;(null);
+  const [selectedLanguage, setSelectedLanguage] = useState<Language>('English');
+  const [completedPhrases, setCompletedPhrases] = useState<string[]>([]);
+  const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   
-  const mediaRecorderRef = useRef&lt;MediaRecorder | null&gt;(null);
-  const mediaStreamRef = useRef&lt;MediaStream | null&gt;(null);
-  const audioChunksRef = useRef&lt;Blob[]&gt;([]);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   
-  const audioContextRef = useRef&lt;AudioContext | null&gt;(null);
-  const analyserRef = useRef&lt;AnalyserNode | null&gt;(null);
-  const sourceRef = useRef&lt;MediaStreamAudioSourceNode | null&gt;(null);
-  const silenceTimerRef = useRef&lt;NodeJS.Timeout | null&gt;(null);
-  const animationFrameRef = useRef&lt;number | null&gt;(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
 
   const fetchCompletedPhrases = useCallback(async () => {
     try {
@@ -310,7 +334,7 @@ export default function AdminDashboardPage() {
   
   const stopMediaStream = useCallback(() => {
     if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track =&gt; track.stop());
+        mediaStreamRef.current.getTracks().forEach(track => track.stop());
         mediaStreamRef.current = null;
     }
   }, []);
@@ -370,13 +394,13 @@ export default function AdminDashboardPage() {
       analyserRef.current.getByteFrequencyData(dataArray);
       const average = dataArray.reduce((acc, val) => acc + val, 0) / dataArray.length;
 
-      if (average &gt; SPEAKING_THRESHOLD) {
+      if (average > SPEAKING_THRESHOLD) {
         hasSpoken = true;
         silenceStartTime = null;
       } else if (hasSpoken) {
         if (silenceStartTime === null) {
           silenceStartTime = Date.now();
-        } else if (Date.now() - silenceStartTime &gt; MIN_SILENCE_DURATION) {
+        } else if (Date.now() - silenceStartTime > MIN_SILENCE_DURATION) {
           stopRecording();
           silenceStartTime = null;
           hasSpoken = false;
@@ -431,7 +455,7 @@ export default function AdminDashboardPage() {
       setIsRecording(phrase);
   
       mediaRecorderRef.current.ondataavailable = (event) => {
-        if (event.data.size &gt; 0) {
+        if (event.data.size > 0) {
             audioChunksRef.current.push(event.data);
         }
       };
@@ -475,77 +499,75 @@ export default function AdminDashboardPage() {
         }
         stopVAD();
         stopMediaStream();
-    }
+    };
   }, [isRecording, stopRecording, stopVAD, stopMediaStream]);
 
   if (loading || !user) {
     return (
-      &lt;div className="flex h-screen items-center justify-center bg-background"&gt;
-        &lt;LoaderCircle className="h-8 w-8 animate-spin" /&gt;
-      &lt;/div&gt;
+      <div className="flex h-screen items-center justify-center bg-background">
+        <LoaderCircle className="h-8 w-8 animate-spin" />
+      </div>
     );
   }
 
   return (
-    &lt;div className="min-h-screen bg-secondary/30"&gt;
-      &lt;header className="bg-background shadow-sm"&gt;
-        &lt;div className="container mx-auto flex h-16 items-center justify-between px-4"&gt;
-          &lt;h1 className="text-xl font-bold"&gt;Bumblebee Voice Training&lt;/h1&gt;
-        &lt;/div&gt;
-      &lt;/header&gt;
-      &lt;main className="container mx-auto p-4 md:p-8"&gt;
-        &lt;section id="training"&gt;
-          &lt;div&gt;
-             &lt;Card&gt;
-                &lt;CardHeader&gt;
-                  &lt;CardTitle&gt;Keyword Training&lt;/CardTitle&gt;
-                   &lt;p className="text-sm text-muted-foreground pt-1"&gt;
+    <div className="min-h-screen bg-secondary/30">
+      <header className="bg-background shadow-sm">
+        <div className="container mx-auto flex h-16 items-center justify-between px-4">
+          <h1 className="text-xl font-bold">Bumblebee Voice Training</h1>
+        </div>
+      </header>
+      <main className="container mx-auto p-4 md:p-8">
+        <section id="training">
+          <div>
+             <Card>
+                <CardHeader>
+                  <CardTitle>Keyword Training</CardTitle>
+                   <p className="text-sm text-muted-foreground pt-1">
                     Click the microphone to start recording. The recording will stop automatically when you finish speaking.
-                   &lt;/p&gt;
-                  &lt;div className="mt-4"&gt;
-                    &lt;Select value={selectedLanguage} onValueChange={(value: Language) =&gt; setSelectedLanguage(value)}&gt;
-                      &lt;SelectTrigger&gt;
-                        &lt;SelectValue placeholder="Select a language" /&gt;
-                      &lt;/SelectTrigger&gt;
-                      &lt;SelectContent&gt;
-                        {Object.keys(trainingData).map(lang =&gt; (
-                          &lt;SelectItem key={lang} value={lang}&gt;{lang}&lt;/SelectItem&gt;
+                   </p>
+                  <div className="mt-4">
+                    <Select value={selectedLanguage} onValueChange={(value: Language) => setSelectedLanguage(value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a language" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.keys(trainingData).map(lang => (
+                          <SelectItem key={lang} value={lang}>{lang}</SelectItem>
                         ))}
-                      &lt;/SelectContent&gt;
-                    &lt;/Select&gt;
-                  &lt;/div&gt;
-                &lt;/CardHeader&gt;
-                &lt;CardContent className="space-y-3"&gt;
-                  {trainingData[selectedLanguage].map((phrase) =&gt; (
-                    &lt;div key={phrase} className="flex items-center justify-between rounded-lg border p-3"&gt;
-                      &lt;p className="flex-1"&gt;{phrase}&lt;/p&gt;
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {trainingData[selectedLanguage].map((phrase) => (
+                    <div key={phrase} className="flex items-center justify-between rounded-lg border p-3">
+                      <p className="flex-1">{phrase}</p>
                       {completedPhrases.includes(phrase) ? (
-                         &lt;CheckCircle className="h-5 w-5 text-green-500" /&gt;
+                         <CheckCircle className="h-5 w-5 text-green-500" />
                       ) : (
-                        &lt;Button
+                        <Button
                           size="icon"
                           variant={isRecording === phrase ? 'destructive' : 'outline'}
-                          onClick={() =&gt; (isRecording === phrase ? stopRecording() : startRecording(phrase))}
+                          onClick={() => (isRecording === phrase ? stopRecording() : startRecording(phrase))}
                           disabled={isUploading || (isRecording !== null && isRecording !== phrase)}
-                        &gt;
-                           {isRecording === phrase ? &lt;Square className="h-4 w-4 animate-pulse" /&gt; : &lt;Mic className="h-4 w-4" /&gt;}
-                        &lt;/Button&gt;
+                        >
+                           {isRecording === phrase ? <Square className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
+                        </Button>
                       )}
-                    &lt;/div&gt;
+                    </div>
                   ))}
                    {isUploading && (
-                    &lt;div className="flex items-center text-sm text-muted-foreground pt-4"&gt;
-                        &lt;LoaderCircle className="mr-2 h-4 w-4 animate-spin" /&gt;
-                        &lt;span&gt;Saving...&lt;/span&gt;
-                    &lt;/div&gt;
+                    <div className="flex items-center text-sm text-muted-foreground pt-4">
+                        <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                        <span>Saving...</span>
+                    </div>
                    )}
-                &lt;/CardContent&gt;
-             &lt;/Card&gt;
-          &lt;/div&gt;
-        &lt;/section&gt;
-      &lt;/main&gt;
-    &lt;/div&gt;
+                </CardContent>
+             </Card>
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }
-
-    
