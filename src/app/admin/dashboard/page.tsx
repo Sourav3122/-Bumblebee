@@ -35,7 +35,12 @@ const trainingData: Record<Language, string[]> = {
     'Where is the nearest pharmacy?',
     'What is the dosage for this tablet?',
     'I feel nauseous and have a stomach ache.',
-    'My vision is blurry.'
+    'My vision is blurry.',
+    'I need a refill for my prescription.',
+    'What are the visiting hours?',
+    'How do I take this medication?',
+    'Can I eat before the blood test?',
+    'Is this treatment covered by insurance?'
   ],
   Spanish: [
     'Hola, ¿cómo estás?',
@@ -55,7 +60,12 @@ const trainingData: Record<Language, string[]> = {
     '¿Dónde está la farmacia más cercana?',
     '¿Cuál es la dosis para esta tableta?',
     'Siento náuseas y tengo dolor de estómago.',
-    'Mi visión es borrosa.'
+    'Mi visión es borrosa.',
+    'Necesito una recarga para mi receta.',
+    '¿Cuáles son las horas de visita?',
+    '¿Cómo tomo este medicamento?',
+    '¿Puedo comer antes del análisis de sangre?',
+    '¿Este tratamiento está cubierto por el seguro?'
   ],
   Hindi: [
     'नमस्ते, आप कैसे हैं?',
@@ -75,7 +85,12 @@ const trainingData: Record<Language, string[]> = {
     'सबसे नजदीकी फार्मेसी कहाँ है?',
     'इस टैबलेट की खुराक क्या है?',
     'मुझे मतली आ रही है और पेट में दर्द है।',
-    'मेरी दृष्टि धुंधली है।'
+    'मेरी दृष्टि धुंधली है।',
+    'मुझे अपनी प्रिस्क्रिप्शन के लिए रिफिल चाहिए।',
+    'मिलने का समय क्या है?',
+    'मैं यह दवा कैसे खाऊं?',
+    'क्या मैं खून की जांच से पहले खा सकता हूँ?',
+    'क्या यह उपचार बीमा द्वारा कवर किया गया है?'
   ],
   French: [
     'Bonjour, comment ça va?',
@@ -95,7 +110,12 @@ const trainingData: Record<Language, string[]> = {
     'Où se trouve la pharmacie la plus proche?',
     'Quelle est la posologie pour ce comprimé?',
     'Je me sens nauséeux et j’ai mal au ventre.',
-    'Ma vision est floue.'
+    'Ma vision est floue.',
+    "J'ai besoin d'une recharge pour mon ordonnance.",
+    "Quelles sont les heures de visite?",
+    'Comment dois-je prendre ce médicament?',
+    "Puis-je manger avant le test sanguin?",
+    'Ce traitement est-il couvert par l’assurance?'
   ],
   'Haitian Creole': [
     'Bonjou, koman ou ye?',
@@ -115,7 +135,12 @@ const trainingData: Record<Language, string[]> = {
     'Kote famasi ki pi pre a?',
     'Ki dòz pou grenn sa a?',
     'Mwen santi kè m anvi vomi e mwen gen yon doulè nan vant.',
-    'Vizyon mwen an twoub.'
+    'Vizyon mwen an twoub.',
+    'Mwen bezwen yon renouvèlman pou preskripsyon mwen an.',
+    'Ki lè vizit yo ye?',
+    'Kouman pou mwen pran medikaman sa a?',
+    'Èske mwen ka manje anvan tès san an?',
+    'Èske tretman sa a kouvri pa asirans?'
   ],
 };
 
@@ -146,7 +171,7 @@ export default function AdminDashboardPage() {
   const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const animationFrameRef = useRef<number | null>(null);
 
-  const fetchCompletedPhrases = async () => {
+  const fetchCompletedPhrases = useCallback(async () => {
     try {
       const querySnapshot = await getDocs(collection(db, 'voiceRecordings'));
       const phrases = querySnapshot.docs.map(doc => doc.data().phrase);
@@ -155,7 +180,7 @@ export default function AdminDashboardPage() {
       console.error('Error fetching completed phrases:', error);
       toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch training data.' });
     }
-  };
+  }, [toast]);
   
   useEffect(() => {
     if (!loading && !user) {
@@ -163,7 +188,7 @@ export default function AdminDashboardPage() {
     } else if (user) {
       fetchCompletedPhrases();
     }
-  }, [user, loading, router]);
+  }, [user, loading, router, fetchCompletedPhrases]);
 
 
   const stopVAD = useCallback(() => {
@@ -464,3 +489,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    
