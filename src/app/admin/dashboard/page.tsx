@@ -137,25 +137,30 @@ export default function AdminDashboardPage() {
   const fetchRecordings = async () => {
     try {
       const querySnapshot = await getDocs(collection(db, "voiceRecordings"));
-      const recordingsData: SavedRecording[] = await Promise.all(
+      const recordingsData = await Promise.all(
         querySnapshot.docs.map(async (doc) => {
           const data = doc.data();
           if (!data.storagePath) {
              console.warn(`Document ${doc.id} is missing storagePath.`);
              return null;
           }
-          const audioUrl = await getDownloadURL(ref(storage, data.storagePath));
-          return {
-            id: doc.id,
-            phrase: data.phrase,
-            language: data.language,
-            audioUrl,
-            phraseKey: data.phraseKey,
-          };
+          try {
+            const audioUrl = await getDownloadURL(ref(storage, data.storagePath));
+            return {
+              id: doc.id,
+              phrase: data.phrase,
+              language: data.language,
+              audioUrl,
+              phraseKey: data.phraseKey,
+            };
+          } catch (urlError) {
+             console.error(`Failed to get download URL for ${data.storagePath}`, urlError);
+             return null;
+          }
         })
-      ).then(results => results.filter(Boolean) as SavedRecording[]);
+      );
       
-      setSavedRecordings(recordingsData);
+      setSavedRecordings(recordingsData.filter((rec): rec is SavedRecording => rec !== null));
     } catch (error) {
       console.error("Error fetching recordings:", error);
       toast({ variant: "destructive", title: "Error", description: "Could not fetch saved recordings." });
