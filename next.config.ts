@@ -26,9 +26,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  devIndicators: {
-    buildActivity: false,
-  },
   // START: DEV_ORIGINS_CONFIG
   // This is a temporary workaround for a known issue with Next.js and newer versions of chrome.
   // This can be removed once the issue is resolved.
