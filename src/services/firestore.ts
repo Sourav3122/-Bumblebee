@@ -1,7 +1,7 @@
 
 'use server';
 
-import { db, storage } from '@/lib/firebase';
+import { db, storage, enablePersistence } from '@/lib/firebase';
 import { collection, getDocs, doc, setDoc, getDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { v4 as uuidv4 } from 'uuid';
@@ -58,6 +58,7 @@ const defaultPhrases: Omit<Phrase, 'id' | 'recorded'>[] = [
 
 // This function will run on the server to get or initialize training data
 export async function getTrainingData(): Promise<TrainingData> {
+  await enablePersistence(db);
   const trainingDocRef = doc(db, 'training', 'phrases');
   const docSnap = await getDoc(trainingDocRef);
 
@@ -79,6 +80,7 @@ export async function getTrainingData(): Promise<TrainingData> {
 }
 
 export async function saveRecording(audioBlob: Blob, language: Language, phraseText: string, phraseId: string): Promise<void> {
+    await enablePersistence(db);
     if (!audioBlob) {
       throw new Error("Audio blob is missing.");
     }

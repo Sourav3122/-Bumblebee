@@ -1,6 +1,6 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
+import { getFirestore, enableIndexedDbPersistence, Firestore } from 'firebase/firestore';
 import { getStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
@@ -18,15 +18,23 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const db = getFirestore(app);
 const storage = getStorage(app);
 
-// Enable offline persistence
-try {
-    enableIndexedDbPersistence(db);
-} catch (err: any) {
-    if (err.code === 'failed-precondition') {
+let persistenceEnabled = false;
+
+export function enablePersistence(db: Firestore): Promise<void> {
+  if (persistenceEnabled) {
+    return Promise.resolve();
+  }
+  return enableIndexedDbPersistence(db)
+    .then(() => {
+      persistenceEnabled = true;
+    })
+    .catch((err: any) => {
+      if (err.code == 'failed-precondition') {
         console.warn('Firestore persistence failed: Multiple tabs open');
-    } else if (err.code === 'unimplemented') {
+      } else if (err.code == 'unimplemented') {
         console.warn('Firestore persistence failed: Browser does not support it');
-    }
+      }
+    });
 }
 
 
