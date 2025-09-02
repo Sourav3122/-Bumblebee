@@ -9,9 +9,7 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  experimental: {
-    serverComponentsExternalPackages: ['@grpc/grpc-js', 'uuid'],
-  },
+  serverExternalPackages: ['@grpc/grpc-js', 'uuid'],
   images: {
     remotePatterns: [
       {
