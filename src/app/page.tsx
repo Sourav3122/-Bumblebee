@@ -178,14 +178,6 @@ export default function Home() {
                 </TooltipTrigger>
                 <TooltipContent>Clear history</TooltipContent>
               </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" asChild>
-                    <Link href="/admin">Admin</Link>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Admin</TooltipContent>
-              </Tooltip>
             </div>
           </header>
 
@@ -275,5 +267,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
