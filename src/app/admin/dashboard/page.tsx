@@ -126,6 +126,11 @@ export default function AdminDashboardPage() {
       const recordingsData: SavedRecording[] = await Promise.all(
         querySnapshot.docs.map(async (doc) => {
           const data = doc.data();
+          // Fallback for older data without a proper storagePath
+          if (!data.storagePath) {
+             console.warn(`Document ${doc.id} is missing storagePath.`);
+             return null;
+          }
           const audioUrl = await getDownloadURL(ref(storage, data.storagePath));
           return {
             id: doc.id,
@@ -134,7 +139,8 @@ export default function AdminDashboardPage() {
             audioUrl,
           };
         })
-      );
+      ).then(results => results.filter(Boolean) as SavedRecording[]); // Filter out nulls
+      
       setSavedRecordings(recordingsData);
     } catch (error) {
       console.error("Error fetching recordings:", error);
@@ -162,7 +168,7 @@ export default function AdminDashboardPage() {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
         const [lang, index] = phraseKey.split('-');
         const phrase = trainingData[lang as keyof typeof trainingData][parseInt(index, 10)];
-        saveRecording(audioBlob, phraseKey, lang, phrase);
+        saveRecording(audioBlob, phrase, lang, phraseKey);
         stream.getTracks().forEach(track => track.stop());
       };
       
@@ -224,7 +230,7 @@ export default function AdminDashboardPage() {
       setIsFreeRecording(false);
       
       const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
-      saveRecording(audioBlob, `free-mode-${new Date().toISOString()}`, 'free-mode');
+      saveRecording(audioBlob, 'free-form', 'free-mode', `free-mode-${new Date().toISOString()}`);
       
       if (freeRecordingTimerRef.current) {
         clearInterval(freeRecordingTimerRef.current);
@@ -233,7 +239,11 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const saveRecording = async (audioBlob: Blob, phraseKey: string, language: string, phrase?: string) => {
+  const saveRecording = async (audioBlob: Blob, phrase: string, language: string, phraseKey: string) => {
+    if (audioBlob.size === 0) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Cannot save an empty recording.' });
+      return;
+    }
     toast({ title: 'Saving...', description: `Uploading recording for "${phraseKey}".` });
     const storagePath = `voice-training/${language}/${phraseKey}.wav`;
     const storageRef = ref(storage, storagePath);
@@ -459,5 +469,3 @@ export default function AdminDashboardPage() {
     </TooltipProvider>
   );
 }
-
-    
