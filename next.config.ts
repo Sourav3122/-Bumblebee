@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    serverComponentsExternalPackages: ['@grpc/grpc-js'],
+    serverComponentsExternalPackages: ['@grpc/grpc-js', 'uuid'],
   },
   images: {
     remotePatterns: [
