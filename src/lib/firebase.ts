@@ -5,13 +5,15 @@ import { getStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
 // IMPORTANT: Replace this with your own Firebase project configuration!
+// To get this, go to the Firebase Console, create a project, add a web app,
+// and you will be provided with this configuration object.
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "YOUR_API_KEY", // <--- REPLACE
+  authDomain: "YOUR_AUTH_DOMAIN", // <--- REPLACE
+  projectId: "YOUR_PROJECT_ID", // <--- REPLACE
+  storageBucket: "YOUR_STORAGE_BUCKET", // <--- REPLACE
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID", // <--- REPLACE
+  appId: "YOUR_APP_ID" // <--- REPLACE
 };
 
 // Initialize Firebase
