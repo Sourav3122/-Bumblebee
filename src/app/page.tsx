@@ -18,6 +18,7 @@ import { ThemeSwitcher } from "@/components/theme-switcher";
 import { HealthcareDoodles } from "@/components/healthcare-doodles";
 import { useSpeech } from "@/hooks/use-speech";
 import { getAiTextResponse, getAiSpeechResponse } from "./actions";
+import Link from "next/link";
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -179,8 +180,8 @@ export default function Home() {
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost">
-                    Admin
+                  <Button variant="ghost" asChild>
+                    <Link href="/admin">Admin</Link>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Admin</TooltipContent>
@@ -274,3 +275,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
