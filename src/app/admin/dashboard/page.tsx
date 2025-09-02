@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { BarChart, BookUser, CheckCircle, Languages, LoaderCircle, Mic, Square } from 'lucide-react';
 import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { addDoc, collection, getDocs } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { useAuth } from '@/hooks/use-auth';
+import { ref, uploadBytes } from 'firebase/storage';
+import { useAuth } from '@/hooks/use-auth.tsx';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -41,7 +41,6 @@ export default function AdminDashboardPage() {
   const [completedPhrases, setCompletedPhrases] = useState<string[]>([]);
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [isFreeRecording, setIsFreeRecording] = useState(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -66,7 +65,7 @@ export default function AdminDashboardPage() {
   }, [user, loading, router]);
   
   const startRecording = async (phrase: string) => {
-    if (isRecording || isFreeRecording || isUploading) {
+    if (isRecording || isUploading) {
       toast({ title: 'Cannot start new recording', description: 'Please wait for the current action to complete.' });
       return;
     }
@@ -93,11 +92,8 @@ export default function AdminDashboardPage() {
       };
   
       mediaRecorderRef.current.start();
-      if(phrase === 'free_training') {
-        setIsFreeRecording(true);
-      } else {
-        setIsRecording(phrase);
-      }
+      setIsRecording(phrase);
+
     } catch (error) {
       console.error('Error starting recording:', error);
       toast({ variant: 'destructive', title: 'Microphone Error', description: 'Could not access the microphone.' });
@@ -108,7 +104,6 @@ export default function AdminDashboardPage() {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         mediaRecorderRef.current.stop();
         setIsRecording(null);
-        setIsFreeRecording(false);
     }
   };
   
@@ -227,39 +222,22 @@ export default function AdminDashboardPage() {
                         size="icon"
                         variant={isRecording === phrase ? 'destructive' : 'outline'}
                         onClick={() => (isRecording === phrase ? stopRecording() : startRecording(phrase))}
-                        disabled={isUploading || (isRecording !== null && isRecording !== phrase) || isFreeRecording}
+                        disabled={isUploading || (isRecording !== null && isRecording !== phrase)}
                       >
                          {isRecording === phrase ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                       </Button>
                     </div>
                   ))}
+                   {isUploading && (
+                    <div className="flex items-center text-sm text-muted-foreground pt-4">
+                        <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                        <span>Saving...</span>
+                    </div>
+                   )}
                 </CardContent>
              </Card>
           </div>
           <div className="space-y-8">
-            <Card>
-                <CardHeader>
-                  <CardTitle>Free Training Mode</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center justify-center space-y-4">
-                    <p className="text-center text-sm text-muted-foreground">Record your voice speaking freely to provide more training data.</p>
-                     <Button
-                        size="lg"
-                        variant={isFreeRecording ? 'destructive' : 'default'}
-                        onClick={() => (isFreeRecording ? stopRecording() : startRecording('free_training'))}
-                        disabled={isUploading || isRecording !== null}
-                      >
-                         {isFreeRecording ? <Square className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}
-                         {isFreeRecording ? 'Stop Recording' : 'Start Recording'}
-                      </Button>
-                       {isUploading && (
-                        <div className="flex items-center text-sm text-muted-foreground">
-                            <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                            <span>Saving...</span>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
              <Card>
               <CardHeader>
                 <CardTitle>Training Analytics</CardTitle>
@@ -283,5 +261,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-    
