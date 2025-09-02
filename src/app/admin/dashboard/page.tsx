@@ -13,10 +13,10 @@ import { useToast } from '@/hooks/use-toast';
 import { BumblebeeLogo } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { BookText, CheckCircle2, Languages, Mic, Pause, Save } from 'lucide-react';
+import { BookText, CheckCircle2, Languages, Mic, Pause, Save, Play, Headphones } from 'lucide-react';
 import { db, storage } from '@/lib/firebase';
-import { ref, uploadBytes } from 'firebase/storage';
-import { addDoc, collection } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { addDoc, collection, getDocs } from 'firebase/firestore';
 
 const trainingData = {
   en: [
@@ -89,6 +89,12 @@ const analyticsData = [
   { name: 'Haitian Creole', accuracy: 85 },
 ];
 
+interface SavedRecording {
+  id: string;
+  phrase: string;
+  language: string;
+  audioUrl: string;
+}
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -96,6 +102,7 @@ export default function AdminDashboardPage() {
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isFreeRecording, setIsFreeRecording] = useState(false);
   const [freeRecordingTime, setFreeRecordingTime] = useState(0);
+  const [savedRecordings, setSavedRecordings] = useState<SavedRecording[]>([]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -108,8 +115,33 @@ export default function AdminDashboardPage() {
     const isAdmin = localStorage.getItem('isAdminAuthenticated');
     if (isAdmin !== 'true') {
       router.replace('/admin');
+    } else {
+      fetchRecordings();
     }
   }, [router]);
+
+  const fetchRecordings = async () => {
+    try {
+      const querySnapshot = await getDocs(collection(db, "voiceRecordings"));
+      const recordingsData: SavedRecording[] = await Promise.all(
+        querySnapshot.docs.map(async (doc) => {
+          const data = doc.data();
+          const audioUrl = await getDownloadURL(ref(storage, data.storagePath));
+          return {
+            id: doc.id,
+            phrase: data.phrase,
+            language: data.language,
+            audioUrl,
+          };
+        })
+      );
+      setSavedRecordings(recordingsData);
+    } catch (error) {
+      console.error("Error fetching recordings:", error);
+      toast({ variant: "destructive", title: "Error", description: "Could not fetch saved recordings." });
+    }
+  };
+
 
   const handleLogout = () => {
     localStorage.removeItem('isAdminAuthenticated');
@@ -203,7 +235,7 @@ export default function AdminDashboardPage() {
 
   const saveRecording = async (audioBlob: Blob, phraseKey: string, language: string, phrase?: string) => {
     toast({ title: 'Saving...', description: `Uploading recording for "${phraseKey}".` });
-    const storagePath = `voice-training/${phraseKey}.wav`;
+    const storagePath = `voice-training/${language}/${phraseKey}.wav`;
     const storageRef = ref(storage, storagePath);
     try {
       await uploadBytes(storageRef, audioBlob);
@@ -217,6 +249,7 @@ export default function AdminDashboardPage() {
       });
 
       toast({ title: 'Success!', description: `Recording and metadata saved for "${phraseKey}".` });
+      fetchRecordings(); // Refresh the list of recordings
     } catch (error) {
       console.error("Error uploading file or metadata:", error);
       toast({ variant: 'destructive', title: 'Upload Failed', description: 'There was an error saving your recording.' });
@@ -256,8 +289,8 @@ export default function AdminDashboardPage() {
                     <BookText className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">50</div>
-                    <p className="text-xs text-muted-foreground">10 per language</p>
+                    <div className="text-2xl font-bold">{Object.values(trainingData).reduce((acc, phrases) => acc + phrases.length, 0)}</div>
+                    <p className="text-xs text-muted-foreground">Across all languages</p>
                   </CardContent>
                 </Card>
                 <Card>
@@ -266,7 +299,7 @@ export default function AdminDashboardPage() {
                     <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">0</div>
+                    <div className="text-2xl font-bold">{savedRecordings.length}</div>
                     <p className="text-xs text-muted-foreground">Recordings saved</p>
                   </CardContent>
                 </Card>
@@ -286,7 +319,7 @@ export default function AdminDashboardPage() {
                     <Languages className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">5</div>
+                    <div className="text-2xl font-bold">{Object.keys(trainingData).length}</div>
                     <p className="text-xs text-muted-foreground">Supported languages</p>
                   </CardContent>
                 </Card>
@@ -363,6 +396,40 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
+             <section>
+              <h3 className="text-2xl font-semibold mb-4">Saved Recordings</h3>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Review and Replay</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ScrollArea className="h-[300px]">
+                    <div className="space-y-4">
+                      {savedRecordings.length > 0 ? (
+                        savedRecordings.map((rec) => (
+                          <div key={rec.id} className="flex flex-col sm:flex-row items-center justify-between p-3 bg-muted/50 rounded-lg gap-4">
+                            <div className="flex-1">
+                              <p className="text-sm font-medium">{rec.phrase}</p>
+                              <p className="text-xs text-muted-foreground uppercase">{rec.language}</p>
+                            </div>
+                            <audio controls src={rec.audioUrl} className="w-full sm:w-auto">
+                              Your browser does not support the audio element.
+                            </audio>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="flex flex-col items-center justify-center text-center text-muted-foreground p-8">
+                           <Headphones className="h-10 w-10 mb-4" />
+                          <p>No recordings saved yet.</p>
+                          <p className="text-xs">Start by recording some phrases above.</p>
+                        </div>
+                      )}
+                    </div>
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+            </section>
+
             <section>
               <h3 className="text-2xl font-semibold mb-4">Training Analytics</h3>
               <Card>
@@ -392,3 +459,5 @@ export default function AdminDashboardPage() {
     </TooltipProvider>
   );
 }
+
+    
