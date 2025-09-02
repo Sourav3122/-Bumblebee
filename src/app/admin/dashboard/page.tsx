@@ -40,7 +40,12 @@ const trainingData: Record<Language, string[]> = {
     'What are the visiting hours?',
     'How do I take this medication?',
     'Can I eat before the blood test?',
-    'Is this treatment covered by insurance?'
+    'Is this treatment covered by insurance?',
+    'I am feeling better today.',
+    'What time is my appointment?',
+    'I have a headache.',
+    'My back hurts.',
+    'I need to see a doctor.'
   ],
   Spanish: [
     'Hola, ¿cómo estás?',
@@ -65,7 +70,12 @@ const trainingData: Record<Language, string[]> = {
     '¿Cuáles son las horas de visita?',
     '¿Cómo tomo este medicamento?',
     '¿Puedo comer antes del análisis de sangre?',
-    '¿Este tratamiento está cubierto por el seguro?'
+    '¿Este tratamiento está cubierto por el seguro?',
+    'Me siento mejor hoy.',
+    '¿A qué hora es mi cita?',
+    'Tengo dolor de cabeza.',
+    'Me duele la espalda.',
+    'Necesito ver a un médico.'
   ],
   Hindi: [
     'नमस्ते, आप कैसे हैं?',
@@ -90,7 +100,12 @@ const trainingData: Record<Language, string[]> = {
     'मिलने का समय क्या है?',
     'मैं यह दवा कैसे खाऊं?',
     'क्या मैं खून की जांच से पहले खा सकता हूँ?',
-    'क्या यह उपचार बीमा द्वारा कवर किया गया है?'
+    'क्या यह उपचार बीमा द्वारा कवर किया गया है?',
+    'मैं आज बेहतर महसूस कर रहा हूँ।',
+    'मेरी नियुक्ति किस समय है?',
+    'मेरे सिर में दर्द है।',
+    'मेरी पीठ में दर्द है।',
+    'मुझे डॉक्टर को दिखाना है।'
   ],
   French: [
     'Bonjour, comment ça va?',
@@ -115,7 +130,12 @@ const trainingData: Record<Language, string[]> = {
     "Quelles sont les heures de visite?",
     'Comment dois-je prendre ce médicament?',
     "Puis-je manger avant le test sanguin?",
-    'Ce traitement est-il couvert par l’assurance?'
+    'Ce traitement est-il couvert par l’assurance?',
+    'Je me sens mieux aujourd\'hui.',
+    'À quelle heure est mon rendez-vous?',
+    'J\'ai mal à la tête.',
+    'J\'ai mal au dos.',
+    'Je dois voir un médecin.'
   ],
   'Haitian Creole': [
     'Bonjou, koman ou ye?',
@@ -140,7 +160,12 @@ const trainingData: Record<Language, string[]> = {
     'Ki lè vizit yo ye?',
     'Kouman pou mwen pran medikaman sa a?',
     'Èske mwen ka manje anvan tès san an?',
-    'Èske tretman sa a kouvri pa asirans?'
+    'Èske tretman sa a kouvri pa asirans?',
+    'Mwen santi mwen pi byen jodi a.',
+    'A ki lè randevou mwen an ye?',
+    'Mwen gen yon tèt fè mal.',
+    'Do m fè m mal.',
+    'Mwen bezwen wè yon doktè.'
   ],
 };
 
@@ -162,6 +187,8 @@ export default function AdminDashboardPage() {
   const [completedPhrases, setCompletedPhrases] = useState<string[]>([]);
   const [isRecording, setIsRecording] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
+
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -190,6 +217,12 @@ export default function AdminDashboardPage() {
     }
   }, [user, loading, router, fetchCompletedPhrases]);
 
+  const stopMediaStream = useCallback(() => {
+    if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        setMediaStream(null);
+    }
+  }, [mediaStream]);
 
   const stopVAD = useCallback(() => {
     if (animationFrameRef.current) {
@@ -216,10 +249,10 @@ export default function AdminDashboardPage() {
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         mediaRecorderRef.current.stop();
-        // The onstop event will handle the rest
     }
     stopVAD();
-  }, [stopVAD]);
+    stopMediaStream();
+  }, [stopVAD, stopMediaStream]);
 
 
   const startVAD = useCallback((stream: MediaStream) => {
@@ -276,6 +309,7 @@ export default function AdminDashboardPage() {
   
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setMediaStream(stream);
       mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'audio/webm' });
       audioChunksRef.current = [];
       setIsRecording(phrase);
@@ -300,7 +334,7 @@ export default function AdminDashboardPage() {
             console.error("Error during save process:", error);
             toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save the recording.' });
         } finally {
-            stream.getTracks().forEach(track => track.stop());
+            stopMediaStream();
             setIsUploading(false);
             setIsRecording(null);
             stopVAD();
@@ -348,12 +382,9 @@ export default function AdminDashboardPage() {
   
   useEffect(() => {
     return () => {
-        stopVAD();
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-            mediaRecorderRef.current.stop();
-        }
+        stopRecording();
     }
-  }, [stopVAD]);
+  }, [stopRecording]);
 
 
   if (loading || !user) {
