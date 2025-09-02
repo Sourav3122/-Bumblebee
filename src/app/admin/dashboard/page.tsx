@@ -80,10 +80,16 @@ export default function AdminDashboardPage() {
         audioChunksRef.current.push(event.data);
       };
   
-      mediaRecorderRef.current.onstop = () => {
+      mediaRecorderRef.current.onstop = async () => {
+        setIsUploading(true);
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        saveRecording(audioBlob, phrase, selectedLanguage);
-        stream.getTracks().forEach(track => track.stop()); // Stop mic tracks after recording stops
+        
+        try {
+          await saveRecording(audioBlob, phrase, selectedLanguage);
+        } finally {
+          stream.getTracks().forEach(track => track.stop());
+          setIsUploading(false);
+        }
       };
   
       mediaRecorderRef.current.start();
@@ -99,7 +105,7 @@ export default function AdminDashboardPage() {
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current) {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         mediaRecorderRef.current.stop();
         setIsRecording(null);
         setIsFreeRecording(false);
@@ -107,13 +113,18 @@ export default function AdminDashboardPage() {
   };
   
   const saveRecording = async (audioBlob: Blob, phrase: string, language: Language) => {
-    setIsUploading(true);
+    if (!user) {
+      toast({ variant: 'destructive', title: 'Not Authenticated', description: 'You must be logged in to save recordings.' });
+      return;
+    }
+
     try {
-      const storagePath = `voice-recordings/${language}/${new Date().toISOString()}.webm`;
+      const storagePath = `voice-recordings/${language}/${user.uid}-${new Date().toISOString()}.webm`;
       const storageRef = ref(storage, storagePath);
       await uploadBytes(storageRef, audioBlob);
       
       await addDoc(collection(db, 'voiceRecordings'), {
+        userId: user.uid,
         phrase,
         language,
         storagePath,
@@ -126,8 +137,6 @@ export default function AdminDashboardPage() {
     } catch (error) {
       console.error('Error saving recording:', error);
       toast({ variant: 'destructive', title: 'Upload Failed', description: 'There was an error saving your recording.' });
-    } finally {
-        setIsUploading(false);
     }
   };
 
