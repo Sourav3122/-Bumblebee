@@ -23,7 +23,7 @@ export default function AdminLoginPage() {
 
     // Simulate API call
     setTimeout(() => {
-      if (email === 'aigenixsolutions@gmail.com' && password === 'admin123') {
+      if (email === 'admin@example.com' && password === 'password') {
         toast({
           title: 'Login Successful',
           description: "Welcome back, Admin!",
@@ -57,7 +57,7 @@ export default function AdminLoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="aigenixsolutions@gmail.com"
+                placeholder="admin@example.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
