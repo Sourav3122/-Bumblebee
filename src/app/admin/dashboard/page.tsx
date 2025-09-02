@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BumblebeeLogo } from '@/components/icons';
 import { ThemeSwitcher } from '@/components/theme-switcher';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 const sampleData = [
   { name: 'Headache', count: 45 },
@@ -39,51 +40,51 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-sm">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-          <div className="flex items-center gap-3">
-            <BumblebeeLogo className="h-8 w-8" />
-            <h1 className="font-headline text-xl font-bold">Admin Dashboard</h1>
+    <TooltipProvider>
+      <div className="flex min-h-screen flex-col bg-background">
+        <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-sm">
+          <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
+            <div className="flex items-center gap-3">
+              <BumblebeeLogo className="h-8 w-8" />
+              <h1 className="font-headline text-xl font-bold">Admin Dashboard</h1>
+            </div>
+            <div className="flex items-center gap-2">
+              <ThemeSwitcher />
+              <Button variant="outline" onClick={handleLogout}>Logout</Button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <ThemeSwitcher />
-            <Button variant="outline" onClick={handleLogout}>Logout</Button>
-          </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="flex-1 p-4 md:p-8">
-        <div className="container mx-auto">
-          <h2 className="mb-6 text-2xl font-semibold">Symptom-Checker Statistics</h2>
-          <Card>
-            <CardHeader>
-              <CardTitle>Commonly Reported Symptoms</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[400px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={sampleData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'hsl(var(--background))',
-                        borderColor: 'hsl(var(--border))',
-                      }}
-                    />
-                    <Legend />
-                    <Bar dataKey="count" fill="hsl(var(--primary))" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </main>
-    </div>
+        <main className="flex-1 p-4 md:p-8">
+          <div className="container mx-auto">
+            <h2 className="mb-6 text-2xl font-semibold">Symptom-Checker Statistics</h2>
+            <Card>
+              <CardHeader>
+                <CardTitle>Commonly Reported Symptoms</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[400px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={sampleData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'hsl(var(--background))',
+                          borderColor: 'hsl(var(--border))',
+                        }}
+                      />
+                      <Legend />
+                      <Bar dataKey="count" fill="hsl(var(--primary))" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </main>
+      </div>
+    </TooltipProvider>
   );
 }
-
-    
