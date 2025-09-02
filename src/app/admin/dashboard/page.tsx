@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { BarChart, BookUser, CheckCircle, Languages, LoaderCircle, Mic, Square } from 'lucide-react';
 import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
@@ -26,6 +26,11 @@ const trainingData: Record<Language, string[]> = {
     'I feel dizzy and lightheaded.',
     'My child has a high fever.',
     'Can you schedule an appointment for me?',
+    'What should I do for a burn?',
+    'I think I sprained my ankle.',
+    'How do I check my blood pressure?',
+    'What are the signs of a stroke?',
+    'I have a persistent cough.'
   ],
   Spanish: [
     'Hola, ¿cómo estás?',
@@ -36,6 +41,11 @@ const trainingData: Record<Language, string[]> = {
     'Me siento mareado y aturdido.',
     'Mi hijo tiene fiebre alta.',
     '¿Puede programarme una cita?',
+    '¿Qué debo hacer para una quemadura?',
+    'Creo que me torcí el tobillo.',
+    '¿Cómo me mido la presión arterial?',
+    '¿Cuáles son las señales de un derrame cerebral?',
+    'Tengo una tos persistente.'
   ],
   Hindi: [
     'नमस्ते, आप कैसे हैं?',
@@ -46,6 +56,11 @@ const trainingData: Record<Language, string[]> = {
     'मुझे चक्कर और हल्कापन महसूस हो रहा है।',
     'मेरे बच्चे को तेज बुखार है।',
     'क्या आप मेरे लिए अपॉइंटमेंट शेड्यूल कर सकते हैं?',
+    'जलने पर मुझे क्या करना चाहिए?',
+    'मुझे लगता है कि मेरी टखने में मोच आ गई है।',
+    'मैं अपना रक्तचाप कैसे जांचूं?',
+    'स्ट्रोक के लक्षण क्या हैं?',
+    'मुझे लगातार खांसी हो रही है।'
   ],
   French: [
     'Bonjour, comment ça va?',
@@ -56,6 +71,11 @@ const trainingData: Record<Language, string[]> = {
     'Je me sens étourdi et j’ai la tête qui tourne.',
     'Mon enfant a une forte fièvre.',
     'Pouvez-vous me fixer un rendez-vous?',
+    'Que dois-je faire pour une brûlure?',
+    "Je pense que je me suis foulé la cheville.",
+    'Comment puis-je vérifier ma tension artérielle?',
+    "Quels sont les signes d'un AVC?",
+    "J'ai une toux persistante."
   ],
   'Haitian Creole': [
     'Bonjou, koman ou ye?',
@@ -66,8 +86,14 @@ const trainingData: Record<Language, string[]> = {
     'Mwen santi tèt mwen ap vire.',
     'Pitit mwen an gen yon gwo lafyèv.',
     'Èske ou ka pran yon randevou pou mwen?',
+    'Kisa mwen ta dwe fè pou yon boule?',
+    'Mwen panse mwen te foule cheviy mwen.',
+    'Kouman pou mwen tcheke tansyon mwen?',
+    'Ki siy yon konjesyon serebral?',
+    'Mwen gen yon tous ki pèsistan.'
   ],
 };
+
 
 const analyticsData = [
     { name: 'English', accuracy: 92 },
@@ -89,6 +115,11 @@ export default function AdminDashboardPage() {
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
 
   const fetchCompletedPhrases = async () => {
     try {
@@ -100,7 +131,7 @@ export default function AdminDashboardPage() {
       toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch training data.' });
     }
   };
-
+  
   useEffect(() => {
     if (!loading && !user) {
       router.push('/admin');
@@ -108,6 +139,84 @@ export default function AdminDashboardPage() {
       fetchCompletedPhrases();
     }
   }, [user, loading, router]);
+
+
+  const stopVAD = useCallback(() => {
+    if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+    }
+    if (silenceTimerRef.current) {
+        clearTimeout(silenceTimerRef.current);
+        silenceTimerRef.current = null;
+    }
+    if (sourceRef.current) {
+        sourceRef.current.disconnect();
+        sourceRef.current = null;
+    }
+    if (analyserRef.current) {
+        analyserRef.current = null;
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close().catch(console.error);
+        audioContextRef.current = null;
+    }
+  }, []);
+
+  const stopRecording = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+        mediaRecorderRef.current.stop();
+        // The onstop event will handle the rest
+    }
+    stopVAD();
+  }, [stopVAD]);
+
+
+  const startVAD = useCallback((stream: MediaStream) => {
+    if (!stream || !stream.active) return;
+    
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    audioContextRef.current = audioContext;
+
+    const analyser = audioContext.createAnalyser();
+    analyser.fftSize = 512;
+    analyser.smoothingTimeConstant = 0.8;
+    analyserRef.current = analyser;
+
+    const source = audioContext.createMediaStreamSource(stream);
+    sourceRef.current = source;
+    source.connect(analyser);
+
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    const MIN_SILENCE_DURATION = 1500; // 1.5 seconds of silence
+    const SPEAKING_THRESHOLD = 10; // Sensitivity to detect speech
+    let silenceStartTime: number | null = null;
+    let hasSpoken = false;
+
+    const detect = () => {
+        if (!analyserRef.current) return;
+        analyserRef.current.getByteFrequencyData(dataArray);
+        const average = dataArray.reduce((acc, val) => acc + val, 0) / dataArray.length;
+
+        if (average > SPEAKING_THRESHOLD) {
+            hasSpoken = true;
+            silenceStartTime = null;
+        } else {
+            if(hasSpoken){
+                if (silenceStartTime === null) {
+                    silenceStartTime = Date.now();
+                } else if (Date.now() - silenceStartTime > MIN_SILENCE_DURATION) {
+                    stopRecording();
+                    silenceStartTime = null;
+                    hasSpoken = false;
+                }
+            }
+        }
+        animationFrameRef.current = requestAnimationFrame(detect);
+    };
+    detect();
+  }, [stopRecording]);
+
   
   const startRecording = async (phrase: string) => {
     if (isRecording || isUploading) {
@@ -119,16 +228,24 @@ export default function AdminDashboardPage() {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'audio/webm' });
       audioChunksRef.current = [];
+      setIsRecording(phrase);
   
       mediaRecorderRef.current.ondataavailable = (event) => {
-        audioChunksRef.current.push(event.data);
+        if(event.data.size > 0) {
+            audioChunksRef.current.push(event.data);
+        }
       };
   
       mediaRecorderRef.current.onstop = async () => {
         setIsUploading(true);
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+
         try {
-          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-          await saveRecording(audioBlob, phrase, selectedLanguage);
+            if (audioBlob.size === 0) {
+                toast({ variant: 'destructive', title: 'Empty Recording', description: 'No audio was detected.' });
+                return;
+            }
+            await saveRecording(audioBlob, phrase, selectedLanguage);
         } catch (error) {
             console.error("Error during save process:", error);
             toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save the recording.' });
@@ -136,21 +253,17 @@ export default function AdminDashboardPage() {
             stream.getTracks().forEach(track => track.stop());
             setIsUploading(false);
             setIsRecording(null);
+            stopVAD();
         }
       };
   
       mediaRecorderRef.current.start();
-      setIsRecording(phrase);
+      startVAD(stream);
 
     } catch (error) {
       console.error('Error starting recording:', error);
       toast({ variant: 'destructive', title: 'Microphone Error', description: 'Could not access the microphone.' });
-    }
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-        mediaRecorderRef.current.stop();
+      setIsRecording(null);
     }
   };
   
@@ -161,7 +274,7 @@ export default function AdminDashboardPage() {
     }
 
     try {
-      const storagePath = `voice-recordings/${language}/${user.uid}-${new Date().toISOString()}.webm`;
+      const storagePath = `voice-recordings/${language}/${user.uid}-${Date.now()}.webm`;
       const storageRef = ref(storage, storagePath);
       await uploadBytes(storageRef, audioBlob);
       
@@ -182,6 +295,16 @@ export default function AdminDashboardPage() {
       throw error; // Re-throw to be caught in the onstop handler
     }
   };
+  
+  useEffect(() => {
+    return () => {
+        stopVAD();
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+            mediaRecorderRef.current.stop();
+        }
+    }
+  }, [stopVAD]);
+
 
   if (loading || !user) {
     return (
@@ -249,6 +372,9 @@ export default function AdminDashboardPage() {
              <Card>
                 <CardHeader>
                   <CardTitle>Keyword Training</CardTitle>
+                   <p className="text-sm text-muted-foreground pt-1">
+                    Click the microphone to start recording. The recording will stop automatically when you finish speaking.
+                   </p>
                   <div className="mt-4">
                     <Select value={selectedLanguage} onValueChange={(value: Language) => setSelectedLanguage(value)}>
                       <SelectTrigger>
@@ -272,7 +398,7 @@ export default function AdminDashboardPage() {
                         onClick={() => (isRecording === phrase ? stopRecording() : startRecording(phrase))}
                         disabled={isUploading || (isRecording !== null && isRecording !== phrase)}
                       >
-                         {isRecording === phrase ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                         {isRecording === phrase ? <Square className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
                       </Button>
                     </div>
                   ))}
@@ -309,3 +435,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    
