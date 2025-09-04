@@ -31,7 +31,7 @@ export function BumblebeeLogo(props: SVGProps<SVGSVGElement>) {
         />
         <path
           d="M2 12h4l3 8 4-16 3 8h4"
-          stroke="hsl(var(--primary-foreground))"
+          stroke="hsl(var(--background))"
           strokeWidth="1.5"
         />
       </g>
