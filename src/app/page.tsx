@@ -1,9 +1,8 @@
-
 "use client";
 
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Bot, LoaderCircle, AudioLines, SendHorizontal, Trash2, UserCog } from "lucide-react";
+import { Bot, LoaderCircle, AudioLines, SendHorizontal, Trash2 } from "lucide-react";
 
 import { ChatMessage } from "@/components/chat-message";
 import { BumblebeeLogo } from "@/components/icons";
@@ -18,7 +17,6 @@ import { ThemeSwitcher } from "@/components/theme-switcher";
 import { HealthcareDoodles } from "@/components/healthcare-doodles";
 import { useSpeech } from "@/hooks/use-speech";
 import { getAiTextResponse, getAiSpeechResponse } from "./actions";
-import Link from "next/link";
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -177,17 +175,6 @@ export default function Home() {
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Clear history</TooltipContent>
-              </Tooltip>
-               <Tooltip>
-                <TooltipTrigger asChild>
-                   <Button asChild variant="ghost" size="icon">
-                    <Link href="/admin">
-                      <UserCog />
-                       <span className="sr-only">Admin Panel</span>
-                    </Link>
-                   </Button>
-                </TooltipTrigger>
-                <TooltipContent>Admin Panel</TooltipContent>
               </Tooltip>
             </div>
           </header>
