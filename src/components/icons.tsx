@@ -16,6 +16,7 @@ export function BumblebeeLogo(props: SVGProps<SVGSVGElement>) {
         .pulse-animation {
           animation: pulse 1.5s ease-in-out infinite;
           transform-origin: center;
+          filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.1));
         }
         @keyframes pulse {
           0% { transform: scale(1); }
